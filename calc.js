@@ -257,8 +257,79 @@
     return rez;
   }
 
+  /* ---------- 7. Materiale și cost estimativ ---------- */
+  /** Prețul unei bucăți, fără TVA, în moneda ofertei. null = oferta nu poate fi folosită (nu ghicim). */
+  function pretBucFaraTva(of, cotaTva) {
+    if (!of || !(of.pret > 0) || !(of.bucPeUnitate >= 1)) return null;
+    var p = of.pret / of.bucPeUnitate;
+    if (of.tva === 'exclus') return p;
+    if (of.tva !== 'inclus') return null;                     // TVA neprecizat
+    var cota = of.cotaTva != null ? of.cotaTva : cotaTva;     // cota de pe pagină, altfel cota din deviz
+    return cota >= 0 ? p / (1 + cota / 100) : null;
+  }
+
+  /**
+   * Oferta cea mai ieftină pe bucată, fără TVA.
+   * Cu curs EUR: compară toate ofertele în lei. Fără curs: compară doar ofertele în lei;
+   * dacă nu e niciuna în lei, ia cea mai ieftină în EUR și linia rămâne în EUR.
+   */
+  function alegeOferta(oferte, cotaTva, cursEur) {
+    var curs = cursEur > 0 ? cursEur : 0, best = null;
+    (oferte || []).forEach(function (of) {
+      var p = pretBucFaraTva(of, cotaTva);
+      if (p === null || (of.moneda !== 'RON' && of.moneda !== 'EUR')) return;
+      var c = { oferta: of, pret: p, moneda: of.moneda, lei: of.moneda === 'RON' ? p : (curs ? p * curs : null) };
+      if (!best) best = c;
+      else if (c.lei !== null && best.lei !== null) { if (c.lei < best.lei) best = c; }
+      else if (c.lei !== null) best = c;                              // un preț în lei bate „EUR fără curs”
+      else if (best.lei === null && c.pret < best.pret) best = c;     // ambele în EUR, fără curs
+    });
+    return best;
+  }
+
+  /** Cantitățile parcului, din datele pașilor 1, 2 și 4. */
+  function cantitatiParc(o) {
+    var inv = nrInvertoare(o.pvMw, o.pac);
+    var panouri = inv * (o.panouriPeInvertor > 0 ? o.panouriPeInvertor : 0);
+    return {
+      invertoare: inv, panouri: panouri, kwp: panouri * o.pmod / 1000,
+      transformatoare: o.nTrafo > 0 ? o.nTrafo : 0,
+      bess: o.bessMw > 0 && o.bessMwh > 0 ? 1 : 0             // un singur sistem complet, nu subansambluri
+    };
+  }
+
+  /**
+   * Devizul. linii: [{ nume, cantitate, unitate, pret, moneda }] — pret pe unitate, fără TVA; null = fără preț.
+   * Liniile cu cantitate 0 nu intră. Lei și EUR se adună doar cu un curs scris de utilizator.
+   */
+  function deviz(linii, o) {
+    var curs = o.cursEur > 0 ? o.cursEur : 0;
+    var rez = { linii: [], lipsa: [], totalRon: 0, totalEur: 0 };
+    linii.forEach(function (l) {
+      if (!(l.cantitate > 0)) return;
+      var arePret = l.pret > 0 && (l.moneda === 'RON' || l.moneda === 'EUR');
+      var val = arePret ? l.cantitate * l.pret : null;
+      rez.linii.push(Object.assign({}, l, { pret: arePret ? l.pret : null, valoare: val }));
+      if (!arePret) rez.lipsa.push(l.nume);
+      else if (l.moneda === 'RON') rez.totalRon += val;
+      else rez.totalEur += val;
+    });
+    rez.complet = rez.linii.length > 0 && rez.lipsa.length === 0;
+    rez.totalLei = rez.totalEur === 0 || curs ? rez.totalRon + rez.totalEur * curs : null;
+    rez.tva = rez.totalLei === null ? null : rez.totalLei * o.cotaTva / 100;
+    rez.totalCuTva = rez.totalLei === null ? null : rez.totalLei + rez.tva;
+    rez.leiPeKwp = rez.complet && rez.totalLei !== null && o.kwp > 0 ? rez.totalLei / o.kwp : null;
+    return rez;
+  }
+
+  /** Zile între două date scrise „AAAA-LL-ZZ”. */
+  function zileIntre(a, b) {
+    return Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+  }
+
   var Calc = {
     casa: casa, nrInvertoare: nrInvertoare,
+    pretBucFaraTva: pretBucFaraTva, alegeOferta: alegeOferta, cantitatiParc: cantitatiParc, deviz: deviz, zileIntre: zileIntre,
     SQRT3: SQRT3, SECTIUNI: SECTIUNI, ACB: ACB, ICU: ICU, HH: HH, GAMMA: GAMMA, K: K,
     RTE: RTE, ZI_ORE: ZI_ORE,
     DCAC_MIN: DCAC_MIN, DCAC_MAX: DCAC_MAX, dcAcLayout: dcAcLayout,
