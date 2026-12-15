@@ -23,6 +23,11 @@
   function card(ok, title, value, why, formula, full) {
     return { ok: ok, title: title, value: value, why: why, formula: formula, full: full };
   }
+  /** Trei stări: true = Trece, false = Nu trece, 'partial' = Orientativ. */
+  function stare(ok) {
+    if (ok === 'partial') return { cls: 'partial', semn: '!', text: 'Orientativ' };
+    return ok ? { cls: 'ok', semn: '✔', text: 'Trece' } : { cls: 'bad', semn: '✘', text: 'Nu trece' };
+  }
 
   /* ---------- catalogul de panouri și invertoare (catalog.js) ---------- */
   var K = window.Catalog;
@@ -84,6 +89,7 @@
         { id: 'uk', label: 'Tensiune de scurtcircuit uk', unit: '%', def: 6, shared: true, max: 20 }
       ],
       compute: function (v) {
+        if (v.uJt >= v.uMt) throw new Error('tensiunea JT trebuie să fie sub tensiunea MT');
         var surplus = v.pvMw - v.atrMw;
         var total = v.nTrafo * v.kva;
         var head = surplus > 0
@@ -117,27 +123,29 @@
         { id: 'vmp', label: 'Vmp panou (STC)', unit: 'V', def: 45.6, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
         { id: 'isc', label: 'Isc panou', unit: 'A', def: 14.03, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
         { id: 'imp', label: 'Imp panou', unit: 'A', def: 13.38, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
-        { id: 'betaVoc', label: 'Coef. temperatură Voc', unit: '%/°C', def: -0.25, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
-        { id: 'betaVmp', label: 'Coef. temperatură Vmp', unit: '%/°C', def: -0.30, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
+        { id: 'betaVoc', label: 'Coef. temperatură Voc', unit: '%/°C', def: -0.25, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)', min: -1, max: 1 },
+        { id: 'betaVmp', label: 'Coef. temperatură Vmp', unit: '%/°C', def: -0.30, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)', min: -1, max: 1 },
         { heading: '2. Invertorul' },
         { id: 'invertor', label: 'Invertor', kind: 'select', wide: true, def: 'huawei-330ktl-h1', options: optiuni(K.INVERTOARE), onSet: alegeInvertor },
         { id: 'umax', label: 'Tensiune DC maximă', unit: 'V', def: 1500, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
         { id: 'mpptMin', label: 'MPPT minim', unit: 'V', def: 500, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
         { id: 'mpptMax', label: 'MPPT maxim', unit: 'V', def: 1500, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
-        { id: 'nMppt', label: 'Câte MPPT are', unit: 'buc', def: 6, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
+        { id: 'nMppt', label: 'Câte MPPT are', unit: 'buc', def: 6, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)', intreg: true },
         { id: 'imaxMppt', label: 'Curent maxim pe un MPPT', unit: 'A', def: 65, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
-        { id: 'iscMaxMppt', label: 'Isc maxim pe un MPPT (0 = nu știu)', unit: 'A', def: 115, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
-        { id: 'intrariMppt', label: 'Intrări pe un MPPT (0 = fără limită)', unit: 'buc', def: 4, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
+        { id: 'iscMaxMppt', label: 'Isc maxim pe un MPPT (0 = nu știu)', unit: 'A', def: 115, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)', min: 0 },
+        { id: 'intrariMppt', label: 'Intrări pe un MPPT (0 = fără limită)', unit: 'buc', def: 4, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)', min: 0, intreg: true },
         { id: 'pac', label: 'Putere AC invertor', unit: 'W', def: 300000, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
         { heading: '3. Locul' },
         { id: 'loc', label: 'Unde e parcul', kind: 'select', wide: true, def: 'campie',
           options: [['campie', 'România, câmpie / deal (−20 °C)'], ['munte', 'România, munte (−25 °C)'], ['manual', 'Scriu eu temperatura']], onSet: alegeLoc },
-        { id: 'tmin', label: 'Temperatura minimă iarna', unit: '°C', def: -20, group: 'loc' },
-        { id: 'tmax', label: 'Temperatura celulei vara', unit: '°C', def: 70 },
-        { id: 'n', label: 'Câte panouri pui pe string (gol = le alege aplicația)', unit: 'buc', def: null, optional: true, wide: true,
+        { id: 'tmin', label: 'Temperatura minimă iarna', unit: '°C', def: -20, group: 'loc', min: -60, max: 20 },
+        { id: 'tmax', label: 'Temperatura celulei vara', unit: '°C', def: 70, min: 25, max: 100 },
+        { id: 'n', label: 'Câte panouri pui pe string (gol = le alege aplicația)', unit: 'buc', def: null, optional: true, wide: true, intreg: true,
           placeholder: 'gol = recomandat', fold: 'Vreau să verific alt număr de panouri pe string (opțional)' }
       ],
       compute: function (v) {
+        if (v.tmin >= v.tmax) throw new Error('temperatura minimă trebuie să fie sub temperatura celulei vara');
+        if (!(v.mpptMin < v.mpptMax && v.mpptMax <= v.umax)) throw new Error('fereastra MPPT trebuie să fie în ordine: minim < maxim ≤ tensiunea DC maximă');
         var auto = !(v.n > 0);
         if (auto) v = Object.assign({}, v, { n: nRecomandat(v) });
         var r = C.stringPV(v);
@@ -263,16 +271,17 @@
         { id: 'pKw', label: 'Putere', unit: 'kW', def: 300, showIf: function (v) { return v.sursa === 'P'; } },
         { id: 'i', label: 'Curent', unit: 'A', def: 217, showIf: function (v) { return v.sursa === 'I'; } },
         { id: 'u', label: 'Tensiune', unit: 'V', def: 800 },
-        { id: 'cos', label: 'cos φ', unit: '', def: 1, showIf: function (v) { return v.sistem === 'AC3'; } },
+        { id: 'cos', label: 'cos φ', unit: '', def: 1, max: 1, showIf: function (v) { return v.sistem === 'AC3'; } },
         { id: 'l', label: 'Lungime (un sens)', unit: 'm', def: 150 },
         { id: 'material', label: 'Material', kind: 'select', def: 'Al', options: [['Cu', 'Cupru (γ 56)'], ['Al', 'Aluminiu (γ 34)']] },
         { id: 'izolatie', label: 'Izolație', kind: 'select', def: 'XLPE', options: [['XLPE', 'XLPE'], ['PVC', 'PVC']] },
         { id: 's', label: 'Secțiunea aleasă', unit: 'mm²', def: 185 },
         { id: 'duMaxPct', label: 'Cădere maximă permisă', unit: '%', def: 1.5 },
-        { id: 'iscKa', label: 'Curent de scurtcircuit', unit: 'kA', def: 30 },
+        { id: 'iscKa', label: 'Curent de scurtcircuit', unit: 'kA', def: 30, min: 0 },
         { id: 't', label: 'Timp de deconectare', unit: 's', def: 0.2 }
       ],
       compute: function (v) {
+        if (v.uJt >= v.uMt) throw new Error('tensiunea JT trebuie să fie sub tensiunea MT');
         var r = C.trafo(v);
         var raport = v.uMt / v.uJt;
         var cardsTrafo = [{ sectiune: 'Transformator ' + f(v.kva, 0) + ' kVA, ' + f(v.uMt, 1) + '/' + f(v.uJt, 2) + ' kV' },
@@ -340,10 +349,10 @@
         { id: 'bessMw', label: 'Putere (0 = fără baterie)', unit: 'MW', def: 5, shared: true, min: 0 },
         { id: 'bessMwh', label: 'Capacitate pe etichetă (0 = fără baterie)', unit: 'MWh', def: 10.032, shared: true, min: 0 },
         { id: 'soc', label: 'Fereastra SoC folosită', unit: '%', def: 95, shared: true, max: 100 },
-        { id: 'eff', label: 'Randament pe drum (baterie → PCC)', unit: '', def: 0.97 },
-        { id: 'auxKw', label: 'Servicii proprii (HVAC etc.)', unit: 'kW', def: 75 },
-        { id: 'cicluri', label: 'Cicluri pe zi', unit: '', def: 1 },
-        { id: 'cerutMwh', label: 'Energie cerută la PCC (contract)', unit: 'MWh', def: 9 }
+        { id: 'eff', label: 'Randament pe drum (baterie → PCC)', unit: '', def: 0.97, max: 1 },
+        { id: 'auxKw', label: 'Servicii proprii (HVAC etc.)', unit: 'kW', def: 75, min: 0 },
+        { id: 'cicluri', label: 'Cicluri pe zi', unit: '', def: 1, min: 0 },
+        { id: 'cerutMwh', label: 'Energie cerută la PCC (contract)', unit: 'MWh', def: 9, min: 0 }
       ],
       compute: function (v) {
         var r = C.bess({ mw: v.bessMw, mwh: v.bessMwh, soc: v.soc, eff: v.eff, auxKw: v.auxKw, cicluri: v.cicluri, cerutMwh: v.cerutMwh });
@@ -371,9 +380,9 @@
       id: 'pvbess', nr: 5, name: 'Comparație și concluzii',
       intro: 'Parcul PV poate produce la prânz mai mult decât are voie să dea în rețea (puterea din aviz / ATR). Fără baterie, surplusul se „taie”. Cu baterie, îl stochezi și îl vinzi seara, mai scump.',
       fields: [
-        { id: 'pretAmiaza', label: 'Preț energie la prânz', unit: 'lei/MWh', def: 250 },
-        { id: 'pretSeara', label: 'Preț energie seara', unit: 'lei/MWh', def: 700 },
-        { id: 'zile', label: 'Zile senine pe an (cu tăiere)', unit: 'zile', def: 150 },
+        { id: 'pretAmiaza', label: 'Preț energie la prânz', unit: 'lei/MWh', def: 250, min: 0 },
+        { id: 'pretSeara', label: 'Preț energie seara', unit: 'lei/MWh', def: 700, min: 0 },
+        { id: 'zile', label: 'Zile senine pe an (cu tăiere)', unit: 'zile', def: 150, min: 0, max: 366 },
         { id: 'rte', label: 'Randament dus-întors al bateriei', unit: '', def: 0.87, max: 1 }
       ],
       compute: function (v) {
@@ -560,6 +569,17 @@
   }
   function show(n) { return String(n).replace('.', ','); }
 
+  var erori = {};   // 'tab.camp' sau '_p.camp' → mesaj
+  function cheieCamp(tab, fl) { return (fl.shared ? '_p' : tab.id) + '.' + fl.id; }
+  function verificaCamp(fl, val) {
+    if (val === null && fl.optional) return '';
+    if (!isFinite(val)) return 'Scrie un număr.';
+    if (fl.min === undefined ? !(val > 0) : val < fl.min) return fl.min === undefined ? 'Trebuie să fie mai mare ca 0.' : 'Minim ' + show(fl.min) + '.';
+    if (fl.max !== undefined && val > fl.max) return 'Maxim ' + show(fl.max) + '.';
+    if (fl.intreg && val % 1 !== 0) return 'Trebuie să fie număr întreg.';
+    return '';
+  }
+
   var tabsEl = document.getElementById('tabs');
   var panelsEl = document.getElementById('panels');
 
@@ -630,17 +650,20 @@
           (fl.placeholder ? ' placeholder="' + esc(fl.placeholder) + '"' : '') + '>';
       }
       wrap.innerHTML = '<label for="' + inputId + '">' + fl.label + '</label><div class="wrap">' + control +
-        (fl.unit ? '<span class="unit">' + fl.unit + '</span>' : '') + '</div>';
+        (fl.unit ? '<span class="unit">' + fl.unit + '</span>' : '') + '</div>' +
+        (fl.kind === 'select' ? '' : '<small class="err" hidden></small>');
       (fl.fold ? foldFor(fl) : el).appendChild(wrap);
       var input = wrap.querySelector('input, select');
       input.addEventListener(fl.kind === 'select' ? 'change' : 'input', function () {
         var val = fl.kind === 'select' ? input.value : parseNum(input.value);
         if (fl.optional && input.value.trim() === '') val = null;   // gol = îl alege aplicația
-        input.classList.remove('invalid');
-        if (fl.kind !== 'select' && val !== null) {
-          var bad = !isFinite(val) || (fl.optional && !(val > 0));
-          input.classList.toggle('invalid', bad);
-          if (bad) return;
+        if (fl.kind !== 'select') {
+          var msg = verificaCamp(fl, val);
+          var errEl = wrap.querySelector('.err');
+          input.classList.toggle('invalid', !!msg);
+          errEl.textContent = msg; errEl.hidden = !msg;
+          if (msg) { erori[cheieCamp(tab, fl)] = msg; renderAll(); return; }   // valoarea greșită nu se salvează
+          delete erori[cheieCamp(tab, fl)];
         }
         if (fl.shared) { state._p = state._p || {}; state._p[fl.id] = val; }
         else { state[tab.id] = state[tab.id] || {}; state[tab.id][fl.id] = val; }
@@ -669,6 +692,7 @@
   }
 
   function renderAll() { TABS.forEach(render); }
+  var deschise = {};   // ce „Vezi calculul” a deschis utilizatorul: rămân deschise la recalculare
 
   function render(tab) {
     var p = document.getElementById('panel-' + tab.id);
@@ -679,26 +703,40 @@
       p.querySelector('.field[data-id="' + fl.id + '"]').hidden = !fl.showIf(v);
     });
     var out = p.querySelector('.out');
-    var res;
-    try { res = tab.compute(v); } catch (e) {
-      out.innerHTML = '<div class="card bad"><div class="why"><span class="mark">✘</span> Nu pot calcula cu valorile astea: ' + esc(e.message) + '</div></div>';
+    var blocat = tab.fields.some(function (fl) { return fl.id && erori[cheieCamp(tab, fl)]; }) ||
+      Object.keys(erori).some(function (k) { return k.indexOf('_p.') === 0; });
+    if (blocat) {
+      out.innerHTML = '<div class="hero partial"><div class="big">Completează datele</div>' +
+        '<p>Un câmp are o valoare care nu poate fi folosită. Corecteaz-o ca să vezi rezultatul.</p></div>';
       return;
     }
-    var html = (res.head || '') + (res.chart || '');
+    var res;
+    try { res = tab.compute(v); } catch (e) {
+      out.innerHTML = '<div class="hero bad"><div class="big">Nu pot calcula: ' + esc(e.message) + '</div></div>';
+      return;
+    }
+    var html = (res.head || '') + (res.chart || '') + (res.compara || '');
     html += '<div class="cards">' + res.cards.map(function (c) {
       if (c.sectiune) return '<h3 class="sect">' + esc(c.sectiune) + '</h3>';
       if (c.nota) return '<p class="small sect">' + esc(c.nota) + '</p>';
-      return '<div class="card ' + (c.ok ? 'ok' : 'bad') + (c.full ? ' full' : '') + '">' +
+      var st = stare(c.ok);
+      var cheie = tab.id + '|' + c.title;
+      return '<div class="card ' + st.cls + (c.full ? ' full' : '') + '">' +
         '<div class="head"><span class="title">' + esc(c.title) + '</span><span class="value">' + esc(c.value) + '</span></div>' +
-        '<p class="why"><span class="mark">' + (c.ok ? '✔' : '✘') + '</span> ' + esc(c.why) + '</p>' +
-        '<div class="formula">' + esc(c.formula) + '</div></div>';
+        '<p class="why"><span class="mark">' + st.semn + ' ' + st.text + '</span> ' + esc(c.why) + '</p>' +
+        '<details class="calc" data-cheie="' + esc(cheie) + '"' + (deschise[cheie] ? ' open' : '') + '>' +
+        '<summary>Vezi calculul</summary><div class="formula">' + esc(c.formula) + '</div></details></div>';
     }).join('') + '</div>';
     if (res.answer) html += '<div class="answer">' + res.answer + '</div>';
     if (res.note) html += '<p class="note">' + esc(res.note) + '</p>';
+    if (res.rezumat) html += res.rezumat;
     if (res.actions) html += '<div class="actions">' + res.actions.map(function (a, i) {
       return '<button type="button" class="btn" data-action="' + i + '">' + esc(a.label) + '</button>';
     }).join('') + '</div>';
     out.innerHTML = html;
+    out.querySelectorAll('details.calc').forEach(function (d) {
+      d.addEventListener('toggle', function () { deschise[d.dataset.cheie] = d.open; });
+    });
     if (res.actions) {
       out.querySelectorAll('[data-action]').forEach(function (b) {
         b.addEventListener('click', function () { res.actions[Number(b.dataset.action)].run(); });
@@ -717,6 +755,9 @@
       if (!input) return;
       input.value = input.tagName === 'SELECT' ? obj[k] : (obj[k] == null ? '' : show(obj[k]));
       input.classList.remove('invalid');
+      var err = input.closest('.field').querySelector('.err');
+      if (err) { err.hidden = true; err.textContent = ''; }
+      delete erori[tabId + '.' + k];
     });
     renderAll();
   }
@@ -744,6 +785,7 @@
 
   document.getElementById('reset').addEventListener('click', function () {
     state = {};
+    erori = {};
     save();
     var current = (location.hash || '#proiect').slice(1);
     buildAll();
