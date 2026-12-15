@@ -128,6 +128,35 @@
     return null;
   }
 
+  /*
+   * Cât produce pe an 1 kWp, pe oraș. PVGIS 5.3 (Comisia Europeană, JRC), baza SARAH3,
+   * sistem fix cu înclinare și orientare optime, pierderi 14 %. Interogat pe 15.12.2026:
+   * https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?lat=…&lon=…&peakpower=1&loss=14&optimalangles=1
+   */
+  var PVGIS = 'PVGIS 5.3 (Comisia Europeană, JRC), SARAH3, înclinare optimă spre sud, pierderi 14 % — https://re.jrc.ec.europa.eu/pvg_tools/en/ (' + CITIT.replace('citită', 'interogat') + ')';
+  var LOCURI = [
+    { id: 'bucuresti', nume: 'București', kwhKwp: 1298, tmin: -20 },
+    { id: 'cluj', nume: 'Cluj-Napoca', kwhKwp: 1217, tmin: -20 },
+    { id: 'iasi', nume: 'Iași', kwhKwp: 1217, tmin: -20 },
+    { id: 'timisoara', nume: 'Timișoara', kwhKwp: 1260, tmin: -20 },
+    { id: 'constanta', nume: 'Constanța', kwhKwp: 1318, tmin: -20 },
+    { id: 'craiova', nume: 'Craiova', kwhKwp: 1318, tmin: -20 },
+    { id: 'brasov', nume: 'Brașov', kwhKwp: 1183, tmin: -25 },
+    { id: 'suceava', nume: 'Suceava', kwhKwp: 1165, tmin: -25 }
+  ];
+  /* Cât pierzi după cum stă acoperișul, față de optim (PVGIS 5.3, București: optim 1298 kWh/kWp). */
+  var ORIENTARI = [
+    { id: 'sud', nume: 'Spre sud, înclinat ~30°', factor: 1.0, pvgis: 1292 },
+    { id: 'sudest', nume: 'Spre sud-est sau sud-vest', factor: 0.94, pvgis: 1215 },
+    { id: 'est', nume: 'Spre est sau vest', factor: 0.8, pvgis: 1038 },
+    { id: 'plat', nume: 'Acoperiș plat (panouri la ~10°)', factor: 0.92, pvgis: 1196 }
+  ];
+  /* Preț orientativ pe kWp instalat (panouri + invertor + structură + manoperă, fără baterie). */
+  var PRET = {
+    min: 3500, max: 5000,
+    sursa: 'Playtech, „Cât costă montarea de panouri solare în 2026”, 12.03.2026: „între 3.500 și 5.000 lei” pe kW instalat — https://playtech.ro/2026/cat-costa-montarea-de-panouri-solare-in-2026-ce-ajutor-mai-primesti-de-la-stat/ (' + CITIT + ')'
+  };
+
   /** Valorile pe care le pune în formular un panou din catalog (numele câmpurilor din tab-ul String PV). */
   function panouInputs(p) {
     return { pmod: p.pmax, voc: p.voc, vmp: p.vmp, isc: p.isc, imp: p.imp, betaVoc: p.betaVoc, betaVmp: p.betaVmp };
@@ -142,6 +171,9 @@
 
   var Catalog = {
     PANOURI: PANOURI, INVERTOARE: INVERTOARE,
+    LOCURI: LOCURI, ORIENTARI: ORIENTARI, PRET: PRET, PVGIS: PVGIS,
+    loc: function (id) { return find(LOCURI, id); },
+    orientare: function (id) { return find(ORIENTARI, id); },
     CAMPURI_PANOU: CAMPURI_PANOU, CAMPURI_INVERTOR: CAMPURI_INVERTOR,
     panou: function (id) { return find(PANOURI, id); },
     invertor: function (id) { return find(INVERTOARE, id); },

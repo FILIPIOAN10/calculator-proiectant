@@ -196,7 +196,56 @@
     };
   }
 
+  /* ---------- 6. Casa mea: din consum → câte panouri, ce invertor, cum le legi, cât costă ---------- */
+  /**
+   * o.consumLuna kWh/lună · o.kwhKwp kWh produși pe an de 1 kWp (PVGIS) · o.factor (orientarea acoperișului)
+   * o.panou {pmod, voc, vmp, isc, imp, betaVoc, betaVmp} · o.invertoare [{id, umax, mpptMin, …, pac}]
+   * o.tmin, o.tmax °C · o.pretMin, o.pretMax lei pe kWp instalat
+   */
+  function casa(o) {
+    var consumAn = o.consumLuna * 12;
+    var prodKwp = o.kwhKwp * o.factor;
+    var kwpNecesar = consumAn / prodKwp;
+    var panouri = Math.max(1, Math.ceil(kwpNecesar * 1000 / o.panou.pmod - 1e-9));
+
+    var variante = o.invertoare.map(function (inv) {
+      var r = stringPV(Object.assign({}, o.panou, inv, { tmin: o.tmin, tmax: o.tmax, n: 1 }));
+      var v = { inv: inv, r: r, potrivit: r.nMin <= r.nHi && r.nHi >= 1 && r.stringsPerMppt > 0 };
+      if (!v.potrivit) return v;
+      var p0 = Math.max(panouri, r.nMin);          // sub minimul de pe string nu merge invertorul
+      for (var s = 1; s <= r.totalStrings; s++) {
+        var n = Math.ceil(p0 / s - 1e-9);
+        if (n <= r.nHi && n >= r.nMin) { v.s = s; v.n = n; break; }
+      }
+      if (!v.s) { v.s = r.totalStrings; v.n = r.nHi; v.mic = true; }   // invertorul nu ia toate panourile
+      v.total = v.s * v.n;
+      v.kwp = v.total * o.panou.pmod / 1000;
+      v.ratio = v.total * o.panou.pmod / inv.pac;
+      v.peste = v.ratio > DCAC_MAX + 1e-9;
+      return v;
+    });
+
+    // cel mai mic invertor care ia toate panourile, cu DC/AC ≤ 1,3; întâi cele fără limitare de curent
+    var bune = variante.filter(function (v) { return v.potrivit && !v.mic && !v.peste; });
+    bune.sort(function (a, b) { return (b.r.okImp - a.r.okImp) || (a.inv.pac - b.inv.pac); });
+    var alegere = bune[0];
+    if (!alegere) {   // nimic nu încape: arătăm cel mai mare invertor și spunem de ce nu ajunge
+      var rest = variante.filter(function (v) { return v.potrivit; });
+      rest.sort(function (a, b) { return b.inv.pac - a.inv.pac; });
+      alegere = rest[0] || null;
+    }
+    var rez = { consumAn: consumAn, prodKwp: prodKwp, kwpNecesar: kwpNecesar, panouriNecesare: panouri, variante: variante, alegere: alegere };
+    if (alegere) {
+      rez.productieAn = alegere.kwp * prodKwp;
+      rez.acoperire = rez.productieAn / consumAn;
+      rez.pretMin = alegere.kwp * o.pretMin;
+      rez.pretMax = alegere.kwp * o.pretMax;
+    }
+    return rez;
+  }
+
   var Calc = {
+    casa: casa,
     SQRT3: SQRT3, SECTIUNI: SECTIUNI, ACB: ACB, ICU: ICU, HH: HH, GAMMA: GAMMA, K: K,
     RTE: RTE, ZI_ORE: ZI_ORE,
     DCAC_MIN: DCAC_MIN, DCAC_MAX: DCAC_MAX, dcAcLayout: dcAcLayout,

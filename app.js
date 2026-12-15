@@ -70,6 +70,92 @@
   /* ---------- definiția tab-urilor ---------- */
   var TABS = [
     {
+      id: 'casa', icon: '🏠', name: 'Casa mea',
+      intro: 'Pentru o casă: scrii cât curent consumi și unde e casa, iar aplicația îți spune câte panouri îți trebuie, ce invertor, câte panouri pui pe un string și cât costă cam tot sistemul.',
+      fields: [
+        { heading: '1. Consumul tău' },
+        { id: 'consumLuna', label: 'Cât consumi pe lună (scrie pe factură, în kWh)', unit: 'kWh', def: 300, wide: true },
+        { heading: '2. Casa' },
+        { id: 'oras', label: 'Orașul (cel mai apropiat)', kind: 'select', def: 'bucuresti',
+          options: K.LOCURI.map(function (l) { return [l.id, l.nume + ' (' + l.kwhKwp + ' kWh pe an la 1 kWp)']; }) },
+        { id: 'orientare', label: 'Încotro stă acoperișul', kind: 'select', def: 'sud',
+          options: K.ORIENTARI.map(function (o) { return [o.id, o.nume]; }) },
+        { heading: '3. Panoul' },
+        { id: 'panou', label: 'Panou', kind: 'select', wide: true, def: 'trina-450neg9r28',
+          options: optiuni(K.PANOURI).filter(function (o) { return o[0] !== 'altul'; }) },
+        { id: 'pretMin', label: 'Preț minim pe kWp', unit: 'lei', def: K.PRET.min, fold: 'Prețul (lei pe kWp instalat — îl poți schimba cu oferta ta)' },
+        { id: 'pretMax', label: 'Preț maxim pe kWp', unit: 'lei', def: K.PRET.max, fold: 'Prețul (lei pe kWp instalat — îl poți schimba cu oferta ta)' }
+      ],
+      compute: function (v) {
+        var loc = K.loc(v.oras), ori_ = K.orientare(v.orientare), pan = K.panou(v.panou);
+        var invList = K.INVERTOARE.filter(function (i) { return i.tip === 'rezidential'; })
+          .map(function (i) { return Object.assign({ id: i.id }, K.invertorInputs(i)); });
+        if (!(v.consumLuna > 0)) throw new Error('scrie un consum mai mare ca 0');
+        var x = C.casa({ consumLuna: v.consumLuna, kwhKwp: loc.kwhKwp, factor: ori_.factor, panou: K.panouInputs(pan),
+          invertoare: invList, tmin: loc.tmin, tmax: 70, pretMin: v.pretMin, pretMax: v.pretMax });
+        var a = x.alegere;
+        var panScurt = pan.nume.replace(/\s*\([^)]*\)\s*$/, '');
+        function lei(n) { return f(Math.round(n / 100) * 100, 0); }
+
+        var head;
+        if (!a) {
+          head = '<div class="hero bad"><div class="big">✘ Panoul ăsta nu merge cu invertoarele de casă din listă</div><p>Alege alt panou (de exemplu Trina 450 W).</p></div>';
+          return { head: head, cards: [] };
+        }
+        var inv = K.invertor(a.inv.id);
+        var bun = !a.mic && !a.peste && a.r.okImp;
+        head = '<div class="hero ' + (bun ? 'ok' : 'bad') + '">' +
+          '<div class="big">Îți trebuie <b>' + a.total + '</b> panouri de ' + pan.pmax + ' W (' + f(a.kwp, 2) + ' kWp)</div>' +
+          '<p class="rec">👉 Le legi pe <b>' + a.s + (a.s === 1 ? ' string' : ' stringuri') + ' × ' + a.n + ' panouri</b>' +
+            (a.s > 1 && a.s <= a.inv.nMppt ? ' (câte un string pe fiecare MPPT)' : '') + ', la un invertor <b>' + esc(inv.nume.replace(/\s*\([^)]*\)\s*$/, '')) + '</b> de ' + f(inv.pac / 1000, 0) + ' kW.</p>' +
+          '<p>Pe un string pot sta între ' + a.r.nMin + ' și ' + a.r.nHi + ' panouri de felul ăsta, deci ' + a.n + ' e în regulă.</p>' +
+          '<p>Produc ≈ <b>' + f(x.productieAn, 0) + ' kWh pe an</b>, adică ' + f(x.acoperire * 100, 0) + ' % din consumul tău (' + f(x.consumAn, 0) + ' kWh pe an).</p>' +
+          '<p class="rec">💰 Preț estimativ: <b>' + lei(x.pretMin) + ' – ' + lei(x.pretMax) + ' lei</b> (panouri, invertor, structură, montaj; fără baterie).</p>';
+        if (!a.r.okImp) head += '<p class="warn">✘ Curentul panoului (Imp ' + f(pan.imp, 2) + ' A) e peste ce ia invertorul pe un MPPT (' + f(a.inv.imaxMppt, 0) + ' A): pierzi din putere la soare plin. Alege un panou cu Imp mai mic (de exemplu Trina 450 W, 10,09 A).</p>';
+        if (a.mic) head += '<p class="warn">✘ Nici cel mai mare invertor din listă nu ia toate cele ' + x.panouriNecesare + ' panouri: ar trebui un invertor mai mare sau două invertoare.</p>';
+        if (a.peste) head += '<p class="warn">✘ Panourile sunt prea multe pentru invertorul ăsta (DC/AC ' + f(a.ratio, 2) + ', peste 1,3): ar trebui un invertor mai mare sau două.</p>';
+        if (!a.mic && a.ratio < 0.8) head += '<p class="small">ℹ️ Invertorul de ' + f(inv.pac / 1000, 0) + ' kW e mare pentru ' + f(a.kwp, 2) + ' kWp (DC/AC ' + f(a.ratio, 2) + '). Merge, și poți adăuga panouri mai târziu; un invertor mai mic ar fi mai ieftin, dar încă nu e în listă.</p>';
+        if (a.total > x.panouriNecesare) head += '<p class="small">ℹ️ Din calcul ieșeau ' + x.panouriNecesare + ' panouri; am rotunjit la ' + a.total + ' ca stringurile să fie egale sau să ajungă la minimul de pe string.</p>';
+        head += '</div>';
+
+        var surse = '<div class="sources">' +
+          '<p>☀️ Producția — ' + sursaHtml(K.PVGIS) + '</p>' +
+          '<p>💰 Prețul — ' + sursaHtml(K.PRET.sursa) + ' Ofertele reale diferă: cere 2–3 oferte și pune prețul lor mai sus.</p>' +
+          '<p>📄 Panou — ' + sursaHtml(pan.sursa) + '</p>' +
+          '<p>📄 Invertor — ' + sursaHtml(inv.sursa) + '</p>' +
+          '<p>⚠️ E o predimensionare: umbrele, suprafața acoperișului și avizul de racordare le verifici separat.</p></div>';
+
+        var cards = [
+          card(true, 'Consumul pe an', f(x.consumAn, 0) + ' kWh', 'Cât consumă casa într-un an.', f(v.consumLuna, 0) + ' kWh × 12 luni = ' + f(x.consumAn, 0) + ' kWh'),
+          card(true, 'Cât produce 1 kWp la tine', f(x.prodKwp, 0) + ' kWh/an', 'Din PVGIS pentru ' + loc.nume + ', corectat după cum stă acoperișul (' + ori_.nume.toLowerCase() + ').',
+            f(loc.kwhKwp, 0) + ' kWh × ' + f(ori_.factor, 2) + ' = ' + f(x.prodKwp, 0) + ' kWh pe an la 1 kWp'),
+          card(true, 'Puterea de care ai nevoie', f(x.kwpNecesar, 2) + ' kWp', 'Cât trebuie să instalezi ca să produci într-un an cât consumi.',
+            f(x.consumAn, 0) + ' ÷ ' + f(x.prodKwp, 0) + ' = ' + f(x.kwpNecesar, 2) + ' kWp'),
+          card(true, 'Câte panouri', a.total + ' buc', 'Împărțim puterea la puterea unui panou și rotunjim în sus.',
+            f(x.kwpNecesar * 1000, 0) + ' W ÷ ' + pan.pmax + ' W = ' + f(x.kwpNecesar * 1000 / pan.pmax, 2) + ' → ' + x.panouriNecesare + ' panouri' +
+            (a.total !== x.panouriNecesare ? '\nrotunjit pentru stringuri: ' + a.s + ' × ' + a.n + ' = ' + a.total : '')),
+          card(a.n >= a.r.nMin && a.n <= a.r.nHi, 'Panouri pe un string', a.n + ' buc', 'Iarna stringul nu trece de ' + f(a.inv.umax, 0) + ' V, vara nu coboară sub MPPT minim (' + f(a.inv.mpptMin, 0) + ' V).',
+            'minim ' + a.r.nMin + ' (vara, ' + a.r.nMin + ' × ' + f(a.r.vmpHot, 2) + ' V ≥ ' + f(a.inv.mpptMin, 0) + ' V)\nmaxim ' + a.r.nHi + ' (iarna la ' + f(loc.tmin, 0) + ' °C, Voc ' + f(a.r.vocMax, 2) + ' V)\nales: ' + a.n + ' → iarna ' + a.n + ' × ' + f(a.r.vocMax, 2) + ' = ' + f(a.n * a.r.vocMax, 0) + ' V ≤ ' + f(a.inv.umax, 0) + ' V'),
+          card(!a.mic && !a.peste, 'Invertorul', f(inv.pac / 1000, 0) + ' kW', 'Cel mai mic invertor din listă care ia toate panourile, cu DC/AC până la 1,3.',
+            'DC/AC = ' + f(a.kwp * 1000, 0) + ' W ÷ ' + f(a.inv.pac, 0) + ' W = ' + f(a.ratio, 2) + '\nstringuri: ' + a.s + ' din maxim ' + a.r.totalStrings),
+          card(true, 'Prețul estimativ', lei(x.pretMin) + '–' + lei(x.pretMax) + ' lei', 'Preț pe kWp instalat × puterea sistemului. Fără baterie.',
+            f(a.kwp, 2) + ' kWp × ' + f(v.pretMin, 0) + '…' + f(v.pretMax, 0) + ' lei = ' + f(x.pretMin, 0) + '…' + f(x.pretMax, 0) + ' lei', true)
+        ];
+        return {
+          head: head + surse, cards: cards,
+          actions: [{
+            label: '➜ Vezi detaliile stringului în String PV',
+            run: function () {
+              setValues('string', Object.assign({ panou: pan.id, invertor: inv.id, loc: loc.tmin === -25 ? 'munte' : 'campie', tmin: loc.tmin, n: a.n },
+                K.panouInputs(pan), K.invertorInputs(inv)));
+              go('string', 'Am pus în String PV: ' + panScurt + ', ' + inv.nume + ', ' + a.n + ' panouri pe string.');
+            }
+          }]
+        };
+      }
+    },
+
+    {
       id: 'string', icon: '☀️', name: 'String PV',
       intro: 'Alegi panoul și invertorul, iar aplicația îți spune câte panouri pui în serie pe un string și câte ia invertorul în total. Iarna tensiunea crește (rece), vara scade (cald): stringul trebuie să încapă în invertor în ambele cazuri.',
       fields: [
@@ -630,12 +716,12 @@
   document.getElementById('reset').addEventListener('click', function () {
     state = {};
     save();
-    var current = (location.hash || '#string').slice(1);
+    var current = (location.hash || '#casa').slice(1);
     buildAll();
-    go(TAB_BY_ID[current] ? current : 'string', 'Am pus la loc valorile din exemplu.');
+    go(TAB_BY_ID[current] ? current : 'casa', 'Am pus la loc valorile din exemplu.');
   });
 
   buildAll();
   var start = (location.hash || '').slice(1);
-  go(TAB_BY_ID[start] ? start : 'string');
+  go(TAB_BY_ID[start] ? start : 'casa');
 })();

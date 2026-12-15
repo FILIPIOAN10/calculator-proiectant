@@ -1,6 +1,6 @@
 # ⚡ Calculator proiectant electric
 
-O aplicație mică, într-o singură pagină, care adună calculele de bază dintr-un proiect de **parc fotovoltaic cu baterii (PV + BESS)** și de **instalații JT/MT**: stringuri PV, cabluri, post de transformare, baterie și câștigul unei baterii pusă lângă un parc limitat de aviz.
+O aplicație mică, într-o singură pagină, care adună calculele de bază pentru **panouri pe o casă** (câte, cum le legi, cât costă) și dintr-un proiect de **parc fotovoltaic cu baterii (PV + BESS)** și de **instalații JT/MT**: stringuri PV, cabluri, post de transformare, baterie și câștigul unei baterii pusă lângă un parc limitat de aviz.
 
 Fiecare rezultat arată:
 
@@ -26,7 +26,32 @@ node --test
 
 (Node 18 sau mai nou, fără nimic de instalat.)
 
-## Cele 5 tab-uri
+## Cele 6 tab-uri
+
+### 🏠 Casa mea — „vreau panouri pe casă: câte, cum le leg, cât costă?”
+Pentru cine nu știe datele tehnice. Scrii doar:
+- cât consumi pe lună (kWh, de pe factură);
+- orașul cel mai apropiat și încotro stă acoperișul;
+- panoul (din catalog).
+
+Primești: câte panouri îți trebuie, la ce invertor, **câte panouri pui pe un string**, cât produc pe an și un **preț estimativ**.
+
+Cum calculează:
+1. consum pe an = consum pe lună × 12
+2. cât produce 1 kWp la tine = valoarea PVGIS a orașului × factorul acoperișului
+3. kWp necesar = consum pe an ÷ producția unui kWp → panouri = ⌈kWp × 1000 ÷ Pmax⌉
+4. invertorul = cel mai mic invertor de casă din catalog care ia toate panourile, cu DC/AC ≤ 1,3 (întâi cele la care curentul panoului încape pe MPPT)
+5. stringurile = cele mai puține stringuri cu care fiecare string stă între minimul și maximul calculat ca la String PV (iarna −20 °C, la Brașov și Suceava −25 °C; vara 70 °C)
+6. preț = kWp × preț pe kWp (3.500–5.000 lei, se poate schimba)
+
+Surse:
+- **Producția** pe oraș: [PVGIS 5.3](https://re.jrc.ec.europa.eu/pvg_tools/en/) (Comisia Europeană, JRC), baza SARAH3, înclinare optimă spre sud, pierderi 14 %, interogat pe 15.12.2026: București 1298, Cluj 1217, Iași 1217, Timișoara 1260, Constanța 1318, Craiova 1318, Brașov 1183, Suceava 1165 kWh/kWp pe an.
+- **Acoperișul** (PVGIS, București, față de 1298): sud 30° 1292 (×1,00), sud-est/sud-vest 30° 1215 (×0,94), est/vest 30° 1038–1046 (×0,80), plat 10° 1196 (×0,92).
+- **Prețul**: [Playtech, 12.03.2026](https://playtech.ro/2026/cat-costa-montarea-de-panouri-solare-in-2026-ce-ajutor-mai-primesti-de-la-stat/), „între 3.500 și 5.000 lei” pe kW instalat (panouri, invertor, structură, manoperă; fără baterie). E o medie de presă, nu o ofertă: pune prețul din ofertele tale.
+
+Exemplu: 300 kWh/lună, București, sud, Trina 450 W → 7 panouri (3,15 kWp), 1 string × 7, invertor Huawei 5 kW, ≈ 4089 kWh/an, 11.000–15.800 lei.
+
+Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la racordare; catalogul n-are încă invertoare sub 5 kW.
 
 ### ☀️ String PV
 Alegi **panoul** și **invertorul** din liste (sau „Altul”, ca să scrii tu datele) și **locul** (câmpie −20 °C, munte −25 °C sau temperatura ta). Aplicația spune direct, sus și cu litere mari:
@@ -150,6 +175,7 @@ Nu ține cont de nori, degradare, taxe sau profilul real de preț: e pentru ordi
 | `style.css` | aspectul, gândit întâi pentru telefon |
 | `test/calc.test.mjs` | testele cu valorile de referință |
 | `test/catalog.test.mjs` | catalogul: câmpuri + sursă la fiecare model, același rezultat ca datele scrise de mână |
+| `test/casa.test.mjs` | tab-ul Casa mea: panouri, stringuri, invertor și preț pentru câteva consumuri |
 
 ## Notă
 
