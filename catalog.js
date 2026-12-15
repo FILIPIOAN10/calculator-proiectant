@@ -157,6 +157,76 @@
     sursa: 'Playtech, „Cât costă montarea de panouri solare în 2026”, 12.03.2026: „între 3.500 și 5.000 lei” pe kW instalat — https://playtech.ro/2026/cat-costa-montarea-de-panouri-solare-in-2026-ce-ajutor-mai-primesti-de-la-stat/ (' + CITIT + ')'
   };
 
+  /*
+   * OFERTE — prețuri publice, separate de datele tehnice. Un echipament poate avea mai multe.
+   * Fiecare ofertă a fost citită pe pagina produsului (nu în rezultatul căutării), pentru modelul exact.
+   * echipament = id-ul din PANOURI / INVERTOARE · pret = cum scrie pe pagină, pentru o `unitate`
+   * bucPeUnitate = câte bucăți are unitatea (palet de 36 → 36) · tva: 'exclus' | 'inclus' | 'neprecizat'
+   * cotaTva = cota scrisă pe pagină (doar la 'inclus') · minBuc = comanda minimă · verificat = AAAA-LL-ZZ
+   * Fără ofertă publică pentru modelul exact = fără rând aici: aplicația arată „Necesită ofertă”.
+   */
+  var VERIFICAT = '2026-12-15';
+  var OFERTE = [
+    {
+      echipament: 'huawei-330ktl-h1', furnizor: 'ElectricUP',
+      url: 'https://electricup.ro/invertor-on-grid-trifazat-huawei-sun2000-330ktl-h1-wlan-330-kw/',
+      pret: 37100, moneda: 'RON', unitate: 'buc', bucPeUnitate: 1, tva: 'exclus', minBuc: 1,
+      stoc: 'în stoc', verificat: VERIFICAT, nota: 'Pe pagină: 44.891,00 lei cu TVA 21 %. Timbrul verde e inclus. Transport gratuit peste 15.000 lei.'
+    },
+    {
+      echipament: 'huawei-330ktl-h1', furnizor: 'InstallHouse',
+      url: 'https://www.installhouse.ro/invertor-on-grid-trifazat-huawei-sun2000-330ktl-h1-330-kw-pentru-sisteme-fotovoltaice-comerciale-p259/',
+      pret: 47270.34, moneda: 'RON', unitate: 'buc', bucPeUnitate: 1, tva: 'inclus', cotaTva: 21, minBuc: 1,
+      stoc: 'disponibil la furnizor', verificat: VERIFICAT, nota: 'Prețul include timbru verde 92 lei/buc.'
+    },
+    {
+      echipament: 'huawei-330ktl-h1', furnizor: 'LowCostSolar',
+      url: 'https://lowcostsolar.ro/produse/inv-hua-330ktl-h1',
+      pret: 53746.52, moneda: 'RON', unitate: 'buc', bucPeUnitate: 1, tva: 'inclus', minBuc: 1,
+      stoc: 'la comandă', verificat: VERIFICAT, nota: 'Pagina scrie „TVA inclus”, fără cotă: scoatem cota din deviz. Transport 300 lei prima bucată, 50 lei fiecare bucată în plus.'
+    },
+    {
+      echipament: 'huawei-10ktl-m1', furnizor: 'Electricom',
+      url: 'https://shop.electricom.ro/products/huawei-sun2000-10ktl-m1',
+      pret: 5350, moneda: 'RON', unitate: 'buc', bucPeUnitate: 1, tva: 'exclus', minBuc: 1,
+      stoc: 'în stoc', verificat: VERIFICAT, nota: 'Pe pagină: 6.473,50 lei cu TVA 21 %. Ridicare din depozit; taxă de procesare 30 lei + TVA pe comandă.'
+    },
+    {
+      echipament: 'huawei-10ktl-m1', furnizor: 'Sud Solar',
+      url: 'https://sudsolar.ro/produs/invertor-on-grid-trifazat-huawei-sun2000-10ktl-m1-wlan-4g-10-kw-battery-ready-smart-dongle-wi-fi-integrat/',
+      pret: 4450, moneda: 'RON', unitate: 'buc', bucPeUnitate: 1, tva: 'exclus', minBuc: 1,
+      stoc: 'stoc limitat', verificat: VERIFICAT, nota: 'Pe pagină: 5.384,50 lei cu TVA 21 %.'
+    },
+    {
+      echipament: 'trina-450neg9r28', furnizor: 'SolarGear (Litio Store)',
+      url: 'https://www.solargear.eu/ro/produs/trina-tsm-450neg9r-28-450wp-palet-36-buc-16-2kwp/',
+      pret: 3117.65, moneda: 'EUR', unitate: 'palet', bucPeUnitate: 36, tva: 'exclus', minBuc: 36,
+      stoc: 'în stoc', verificat: VERIFICAT, nota: 'Preț orientativ pe pagină. Transport 400 EUR în UE, fără TVA.'
+    },
+    {
+      echipament: 'ja-jam72d40-605mb', furnizor: 'ANFI-Power',
+      url: 'https://anfi-power.ro/produs/panou-fotovoltaic-ja-solar-605w-n-type-bifacial-jam72d40-605-mb/',
+      pret: 504.9, moneda: 'RON', unitate: 'buc', bucPeUnitate: 1, tva: 'exclus', minBuc: 36,
+      stoc: 'în stoc', verificat: VERIFICAT, nota: 'Prețul e fără TVA și fără timbru verde; pe pagină, 643,60 lei cu TVA și toate taxele. Se livrează doar la palet de 36 buc.; transportul se calculează la comandă.'
+    },
+    {
+      echipament: 'ja-jam72d40-605mb', furnizor: 'SolarGear (Litio Store)',
+      url: 'https://www.solargear.eu/ro/produs/ja-solar-jam72d40-605-mb-605wp-palet-36-buc-21-78kwp/',
+      pret: 3840.62, moneda: 'EUR', unitate: 'palet', bucPeUnitate: 36, tva: 'exclus', minBuc: 36,
+      stoc: 'în stoc', verificat: VERIFICAT, nota: 'Preț orientativ pe pagină. Transport 400 EUR în UE, fără TVA.'
+    },
+    {
+      echipament: 'ja-jam72d40-605mb', furnizor: 'PVhurt',
+      url: 'https://pvhurt.ro/product/305766660876/',
+      pret: 79.98, moneda: 'EUR', unitate: 'buc', bucPeUnitate: 1, tva: 'exclus', minBuc: 5,
+      stoc: 'în stoc', verificat: VERIFICAT, nota: 'Pagina scrie și „minim 1 buc.”, și „comanda minimă: 5 buc.”: am pus 5. Transportul se calculează individual.'
+    }
+  ];
+  /** Ofertele unui echipament din catalog (listă goală dacă nu are). */
+  function oferte(id) {
+    return OFERTE.filter(function (o) { return o.echipament === id; });
+  }
+
   /** Valorile pe care le pune în formular un panou din catalog (numele câmpurilor din tab-ul String PV). */
   function panouInputs(p) {
     return { pmod: p.pmax, voc: p.voc, vmp: p.vmp, isc: p.isc, imp: p.imp, betaVoc: p.betaVoc, betaVmp: p.betaVmp };
@@ -170,7 +240,7 @@
   }
 
   var Catalog = {
-    PANOURI: PANOURI, INVERTOARE: INVERTOARE,
+    PANOURI: PANOURI, INVERTOARE: INVERTOARE, OFERTE: OFERTE, oferte: oferte,
     LOCURI: LOCURI, ORIENTARI: ORIENTARI, PRET: PRET, PVGIS: PVGIS,
     loc: function (id) { return find(LOCURI, id); },
     orientare: function (id) { return find(ORIENTARI, id); },
