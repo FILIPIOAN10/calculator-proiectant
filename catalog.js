@@ -220,8 +220,37 @@
       url: 'https://pvhurt.ro/product/305766660876/',
       pret: 79.98, moneda: 'EUR', unitate: 'buc', bucPeUnitate: 1, tva: 'exclus', minBuc: 5,
       stoc: 'în stoc', verificat: VERIFICAT, nota: 'Pagina scrie și „minim 1 buc.”, și „comanda minimă: 5 buc.”: am pus 5. Transportul se calculează individual.'
+    },
+    {
+      echipament: 'huawei-330ktl-h1', furnizor: 'Panpower (depozit în Polonia)',
+      url: 'https://panpower.eu/ro/produs/huawei-sun2000-330ktl-h1-111298-ro',
+      pret: 7335.95, moneda: 'EUR', unitate: 'buc', bucPeUnitate: 1, tva: 'exclus', minBuc: 1,
+      stoc: 'în stoc (76 buc., depozit Radzymin)', verificat: VERIFICAT, nota: 'Pe pagină: 8.876,50 EUR cu TVA 21 %; alt depozit (Katowice) 7.650,59 EUR. Livrare în România, colet 18,64–39,94 EUR, pe factura proformă.'
+    },
+    {
+      echipament: 'huawei-5ktl-m1', furnizor: 'Panpower (depozit în Polonia)',
+      url: 'https://panpower.eu/ro/produs/huawei-sun-2000-5ktl-m1-5-kw-105584-ro',
+      pret: 709.73, moneda: 'EUR', unitate: 'buc', bucPeUnitate: 1, tva: 'exclus', minBuc: 1,
+      stoc: 'în stoc (17 buc., depozit Radzymin)', verificat: VERIFICAT, nota: 'Pe pagină: 858,77 EUR cu TVA 21 %; alt depozit (Wałbrzych) 885,97 EUR. Livrare în România, colet 18,64–39,94 EUR. Pagina scrie 12,5 A pe MPPT; fișa Huawei din catalog: 11 A.'
+    },
+    {
+      echipament: 'ja-jam54d40-460lb', furnizor: 'Panpower (depozit în Polonia)',
+      url: 'https://panpower.eu/ro/produs/ja-solar-deepblue-4-0-pro-jam54d40-460-lb-460w-rama-neagra-111389-ro',
+      pret: 68.51, moneda: 'EUR', unitate: 'buc', bucPeUnitate: 1, tva: 'exclus', minBuc: 5,
+      stoc: 'în stoc (5309 buc.)', verificat: VERIFICAT, nota: 'Pe pagină: 82,90 EUR cu TVA 21 %; palet de 36 buc. Livrare în România, palet 158–338,63 EUR, pe factura proformă.'
+    },
+    {
+      echipament: 'growatt-mod10ktl3-x', furnizor: 'eMAG (vândut de Canton Distribution)',
+      url: 'https://www.emag.ro/invertor-10kw-on-grid-trifazat-growatt-mod-10ktl3-x-wifi-integrat-mod10ktl3-x/pd/DWV308MBM/',
+      pret: 4356, moneda: 'RON', unitate: 'buc', bucPeUnitate: 1, tva: 'neprecizat', minBuc: 1,
+      stoc: 'în stoc', verificat: VERIFICAT, nota: 'Pagina nu scrie dacă prețul include TVA, deci nu îl folosim în deviz. Livrare gratuită.'
     }
   ];
+  /** Cursul EUR folosit implicit în calculul pentru locuință (îl poți schimba). */
+  var CURS_EUR = {
+    valoare: 5.3452, data: '2026-12-15',
+    sursa: { text: 'Banca Națională a României, cursul de referință din 15.12.2026', url: 'https://www.bnr.ro/' }
+  };
   /** Ofertele unui echipament din catalog (listă goală dacă nu are). */
   function oferte(id) {
     return OFERTE.filter(function (o) { return o.echipament === id; });
@@ -240,7 +269,7 @@
   }
 
   var Catalog = {
-    PANOURI: PANOURI, INVERTOARE: INVERTOARE, OFERTE: OFERTE, oferte: oferte,
+    PANOURI: PANOURI, INVERTOARE: INVERTOARE, OFERTE: OFERTE, oferte: oferte, CURS_EUR: CURS_EUR,
     LOCURI: LOCURI, ORIENTARI: ORIENTARI, PRET: PRET, PVGIS: PVGIS,
     loc: function (id) { return find(LOCURI, id); },
     orientare: function (id) { return find(ORIENTARI, id); },
