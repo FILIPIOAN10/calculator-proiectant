@@ -1,20 +1,20 @@
-# ⚡ Calculator proiectant electric
+# Calculator proiectant electric
 
-O aplicație mică, într-o singură pagină, care adună calculele de bază pentru **panouri pe o casă** (câte, cum le legi, cât costă) și dintr-un proiect de **parc fotovoltaic cu baterii (PV + BESS)** și de **instalații JT/MT**: stringuri PV, cabluri, post de transformare, baterie și câștigul unei baterii pusă lângă un parc limitat de aviz.
+O aplicație mică, într-o singură pagină, pentru predimensionarea unui **parc fotovoltaic cu baterii (PV + BESS)** și a infrastructurii electrice **JT/MT**. E gândită ca demonstrație de 3–5 minute: datele unui proiect se scriu o singură dată, iar cei 5 pași le folosesc pe rând.
 
 Fiecare rezultat arată:
 
-- **✔ sau ✘** — trece sau nu trece verificarea;
+- **starea**: Trece, Nu trece sau Orientativ (verificare simplificată, de confirmat în proiectul real);
 - **o propoziție scurtă care spune de ce**;
-- **formula cu cifrele puse**, ca să poți reface calculul pe hârtie.
+- **formula cu cifrele puse**, sub „Vezi calculul”, ca să poți reface calculul pe hârtie.
 
-Pornește cu valori de exemplu, deci vezi rezultate din prima secundă.
+O valoare greșită (gol, text, în afara limitelor) primește un mesaj lângă câmp, iar rezultatele dispar până o corectezi.
 
 ## Cum o deschizi
 
 - Dublu-click pe `index.html`. Atât. Nu are nevoie de internet, de instalare sau de server.
-- Pe telefon: copiezi folderul pe telefon și deschizi `index.html` în browser (sau o pui pe GitHub Pages).
-- Valorile scrise de tine rămân salvate în browser; linkul „Pune la loc valorile din exemplu” le resetează.
+- Online: https://filipioan10.github.io/calculator-proiectant/
+- Valorile scrise de tine rămân salvate în browser; linkul „Resetează exemplul” le pune la loc.
 
 ## Testele
 
@@ -26,34 +26,30 @@ node --test
 
 (Node 18 sau mai nou, fără nimic de instalat.)
 
-## Cele 6 tab-uri
+## Exemplul de prezentare
 
-### 🏠 Casa mea — „vreau panouri pe casă: câte, cum le leg, cât costă?”
-Pentru cine nu știe datele tehnice. Scrii doar:
-- cât consumi pe lună (kWh, de pe factură);
-- orașul cel mai apropiat și încotro stă acoperișul;
-- panoul (din catalog).
+| Mărime | Valoare |
+| --- | --- |
+| PV, putere AC maximă | 6,5 MW |
+| Limita ATR la PCC | 5 MW |
+| Tensiune MT / JT | 20 kV / 0,8 kV |
+| Transformatoare | 3 × 2500 kVA, uk 6 % |
+| Panou / invertor | Jinko Tiger Neo 610 W / Huawei SUN2000-330KTL-H1 |
+| Loc | câmpie, −20 °C; celulă 70 °C |
+| Circuit verificat | AC trifazat, 300 kW, 800 V, cos φ 1, 150 m, Al-XLPE, 185 mm², ΔU max 1,5 %, 30 kA, 0,2 s |
+| BESS | 5 MW / 10,032 MWh, SoC 95 %, randament 0,97, servicii proprii 75 kW, 1 ciclu/zi, cerut 9 MWh |
+| Prețuri | 250 lei/MWh la prânz, 700 lei/MWh seara, 150 zile, randament dus-întors 0,87 |
 
-Primești: câte panouri îți trebuie, la ce invertor, **câte panouri pui pe un string**, cât produc pe an și un **preț estimativ**.
+## Cei 5 pași
 
-Cum calculează:
-1. consum pe an = consum pe lună × 12
-2. cât produce 1 kWp la tine = valoarea PVGIS a orașului × factorul acoperișului
-3. kWp necesar = consum pe an ÷ producția unui kWp → panouri = ⌈kWp × 1000 ÷ Pmax⌉
-4. invertorul = cel mai mic invertor de casă din catalog care ia toate panourile, cu DC/AC ≤ 1,3 (întâi cele la care curentul panoului încape pe MPPT)
-5. stringurile = cele mai puține stringuri cu care fiecare string stă între minimul și maximul calculat ca la String PV (iarna −20 °C, la Brașov și Suceava −25 °C; vara 70 °C)
-6. preț = kWp × preț pe kWp (3.500–5.000 lei, se poate schimba)
+### 1. Date proiect
+Puterea PV, limita din aviz (ATR), tensiunile MT/JT și transformatoarele. Le scrii aici o dată; pașii 2–5 le folosesc.
 
-Surse:
-- **Producția** pe oraș: [PVGIS 5.3](https://re.jrc.ec.europa.eu/pvg_tools/en/) (Comisia Europeană, JRC), baza SARAH3, înclinare optimă spre sud, pierderi 14 %, interogat pe 15.12.2026: București 1298, Cluj 1217, Iași 1217, Timișoara 1260, Constanța 1318, Craiova 1318, Brașov 1183, Suceava 1165 kWh/kWp pe an.
-- **Acoperișul** (PVGIS, București, față de 1298): sud 30° 1292 (×1,00), sud-est/sud-vest 30° 1215 (×0,94), est/vest 30° 1038–1046 (×0,80), plat 10° 1196 (×0,92).
-- **Prețul**: [Playtech, 12.03.2026](https://playtech.ro/2026/cat-costa-montarea-de-panouri-solare-in-2026-ce-ajutor-mai-primesti-de-la-stat/), „între 3.500 și 5.000 lei” pe kW instalat (panouri, invertor, structură, manoperă; fără baterie). E o medie de presă, nu o ofertă: pune prețul din ofertele tale.
+- surplus la vârf = PV − ATR = 6,50 − 5,00 = **1,50 MW** (Orientativ: se taie la prânz)
+- putere în transformatoare = 3 × 2500 = 7500 kVA ≥ 6500 kW (Orientativ: puterea reactivă și încărcarea BESS se verifică separat; sub puterea PV → Nu trece)
+- limita ATR vine din avizul operatorului; puterea transformatoarelor nu o schimbă.
 
-Exemplu: 300 kWh/lună, București, sud, Trina 450 W → 7 panouri (3,15 kWp), 1 string × 7, invertor Huawei 5 kW, ≈ 4089 kWh/an, 11.000–15.800 lei.
-
-Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la racordare; catalogul n-are încă invertoare sub 5 kW.
-
-### ☀️ String PV
+### 2. Configurație PV
 Alegi **panoul** și **invertorul** din liste (sau „Altul”, ca să scrii tu datele) și **locul** (câmpie −20 °C, munte −25 °C sau temperatura ta). Aplicația spune direct, sus și cu litere mari:
 
 > **Poți pune între Nmin și Nmax panouri pe un string**, câte stringuri pe fiecare MPPT și câte panouri ia invertorul în total.
@@ -66,8 +62,8 @@ Formulele:
   - ⌊Isc max pe MPPT ÷ Isc panou⌋ (dacă nu știi Isc max al invertorului: ⌊I max ÷ (1,25 · Isc)⌋),
   - ⌊I max pe MPPT ÷ Imp⌋ (minim 1),
   - numărul de intrări pe MPPT.
-- curentul de lucru: stringuri · Imp ≤ I max pe MPPT; peste, invertorul taie din curent (✘ cu procentul pierdut).
-- câte panouri ia invertorul: caută stringuri × panouri (între Nmin și Nmax, cel mult câte stringuri încap), cu raportul **DC/AC = putere panouri ÷ putere AC** cât mai mare, dar ≤ 1,3; ✔ dacă iese între 1,1 și 1,3.
+- curentul de lucru: stringuri · Imp ≤ I max pe MPPT; peste, invertorul taie din curent (Nu trece, cu procentul pierdut).
+- câte panouri ia invertorul: caută stringuri × panouri (între Nmin și Nmax, cel mult câte stringuri încap), cu raportul **DC/AC = putere panouri ÷ putere AC** cât mai mare, dar ≤ 1,3; Trece dacă iese între 1,1 și 1,3, altfel Orientativ.
 
 Exemplu (date introduse de mână): Voc 51,0 V, −0,25 %/°C, −20 °C, invertor 1500 V → Voc,max = 56,7 V → **26 panouri** (26 × 56,7 = 1475 V < 1500 V); curent de calcul 1,25 × 14,2 = 17,75 A.
 
@@ -79,7 +75,7 @@ Exemple din catalog:
 | Jinko 610 W + Sungrow SG350HX | 13…24 | 2 pe MPPT × 12 | 24 × 24 = 576 panouri, 351 kWp (DC/AC 1,10) |
 | Jinko 610 W + Huawei SUN2000-330KTL-H1 | 13…24 | 4 pe MPPT × 6 | 24 × 24 = 576 panouri (DC/AC 1,17) |
 
-Butonul **„Folosește în tab-ul Cablu (DC)”** trimite Imp și tensiunea stringului în tab-ul Cablu.
+Cardul **„Pentru tot parcul”**: câte invertoare îi trebuie parcului din pasul 1, ⌈P parc ÷ P invertor⌉. În exemplu: ⌈6500 kW ÷ 300 kW⌉ = **22 invertoare**, ≈ 12.672 panouri (7,73 MWp).
 
 #### Catalogul (`catalog.js`)
 
@@ -116,21 +112,11 @@ Lăsate deoparte (mai bine mai puține modele, dar corecte):
 - **Jinko Tiger Neo 440 W (rezidențial)**: fișa oficială nu s-a deschis (404 / timeout).
 - **SMA Sunny Tripower 10.0** și **Fronius Symo 10.0-3-M**: au MPPT-uri diferite între ele (intrarea A ia mai mult curent decât B); aplicația socotește toate MPPT-urile la fel, deci ar da un rezultat greșit.
 
-### 🔌 Cablu
-Verifică un cablu la căderea de tensiune și la scurtcircuit, apoi recomandă cea mai mică secțiune standard (1,5 … 630 mm²) care trece ambele.
+### 3. Cabluri și transformator
+Curenții și scurtcircuitul la transformator, apoi verificarea unui circuit.
 
-- curent din putere: I = P / (1,732 · U · cos φ) (trifazat) sau I = P / U (DC)
-- AC trifazat: ΔU = 1,732 · I · L · cos φ / (γ · S)
-- DC / monofazat: ΔU = 2 · L · I / (γ · S)
-- γ: cupru 56, aluminiu 34 · L = lungimea pe un sens
-- scurtcircuit (termic): S ≥ Isc · √t / k, cu k: Cu-PVC 115, Cu-XLPE 143, Al-PVC 76, Al-XLPE 94
-
-Exemple: 100 kW, 400 V, cos φ 1, 100 m, Cu 95 mm² → I = 144 A, ΔU = 4,7 V = **1,2 %**. 10 kA, 0,5 s, Al-XLPE → S ≥ 75 mm² → **95 mm²**.
-
-Nu verifică încălzirea în regim normal (curentul admisibil din tabelul producătorului, după pozare): aia se face separat.
-
-### 🏭 Post trafo
-Din puterea transformatorului: curenții pe MT și JT, scurtcircuitul pe bara de JT și aparatele.
+#### Transformatorul
+Din puterea transformatorului (pasul 1): curenții pe MT și JT, scurtcircuitul pe bara de JT și aparatele.
 
 - In = S / (1,732 · U)
 - Isc pe JT = In · 100 / uk (rețeaua din amonte considerată „infinită”, deci acoperitor)
@@ -139,30 +125,89 @@ Din puterea transformatorului: curenții pe MT și JT, scurtcircuitul pe bara de
 - siguranțe HH pe MT ≈ 1,5…2 × In MT (exact: tabelul producătorului)
 - defectul de JT văzut pe MT = Isc ÷ (U MT / U JT)
 
-Exemple: 1000 kVA, 20/0,4 kV, uk 6 % → 28,9 A pe MT, 1443 A pe JT, ≈ 24 kA, **ACB 1600 A, aparate 25 kA**, defectul se vede pe MT ca ≈ 480 A. 2500 kVA, 20/0,8 kV → 1804 A, 72,2 A, ≈ 30 kA.
+Exemplu: 2500 kVA, 20/0,8 kV, uk 6 % → 72,2 A pe MT, 1804 A pe JT, ≈ **30,1 kA**, **ACB 2000 A, aparate 36 kA**, HH 125 A, defectul se vede pe MT ca ≈ 1203 A. Alt exemplu: 1000 kVA, 20/0,4 kV → 28,9 A, 1443 A, ≈ 24 kA, ACB 1600 A, 25 kA.
 
-Butonul **„Folosește în tab-ul PV + BESS”** pune puterea trafo-ului ca limită la rețea.
+Scurtcircuitul estimat nu se copiază în circuit: câmpul „Curent de scurtcircuit” îl scrii tu.
 
-### 🔋 BESS
-Cât dă de fapt o baterie în rețea.
+#### Circuitul verificat
+Verifică un cablu la căderea de tensiune și la scurtcircuit, apoi recomandă cea mai mică secțiune standard (1,5 … 630 mm²) care trece ambele.
+
+- curent din putere: I = P / (1,732 · U · cos φ) (trifazat) sau I = P / U (DC)
+- AC trifazat: ΔU = 1,732 · I · L · cos φ / (γ · S)
+- DC: ΔU = 2 · L · I / (γ · S)
+- γ: cupru 56, aluminiu 34 · L = lungimea pe un sens
+- scurtcircuit (termic): S ≥ Isc · √t / k, cu k: Cu-PVC 115, Cu-XLPE 143, Al-PVC 76, Al-XLPE 94
+
+Exemplu: 300 kW, 800 V, cos φ 1, 150 m, Al-XLPE 185 mm², 30 kA, 0,2 s → I = 216,5 A, ΔU = 8,94 V = **1,12 %**, secțiune termică minimă 142,7 mm², **recomandat 150 mm²** (Orientativ: curentul admisibil după pozare nu e inclus).
+
+Nu verifică încălzirea în regim normal (curentul admisibil din tabelul producătorului, după pozare): aia se face separat.
+
+### 4. BESS
+Cât dă de fapt o baterie în rețea. Puterea, capacitatea și SoC sunt date comune: le folosește și pasul 5. Cu 0 MW sau 0 MWh, proiectul e „fără baterie”.
 
 - ore = MWh / MW · C-rate = MW / MWh
 - energie la PCC = MWh · SoC · randament − servicii proprii · ore
 
-Exemplu: 5 MW / 10,032 MWh, SoC 95 %, randament 0,97, servicii proprii 75 kW → 2 h, 0,5C, **≈ 9,1 MWh (≈ 91 %)**.
+Exemplu: 5 MW / 10,032 MWh, SoC 95 %, randament 0,97, servicii proprii 75 kW → 2,01 h, 0,50C, **9,09 MWh la PCC (90,65 %)**. C-rate și ciclurile sunt Orientative: limita exactă e în fișa și garanția producătorului.
 
-### 💡 PV + BESS — „Cum putem realiza acest proiect mai bine?”
+### 5. Comparație și concluzii — „Cum putem realiza acest proiect mai bine?”
 Parcul poate produce la prânz mai mult decât are voie să dea în rețea (puterea din aviz / ATR). Fără baterie, surplusul se taie. Cu baterie, îl stochezi și îl vinzi seara, mai scump: **același aviz, același punct de conexiune, mai mult venit.**
 
 Model simplu (scris și în aplicație):
 
 - zi senină de 12 h, producția = jumătate de sinusoidă cu vârful dat: P(t) = Ppv · sin(π · t / 12)
 - energia peste ATR = tăiată
-- bateria stochează min(tăiat, ce permite puterea ei în MW, 95 % din MWh)
-- seara dă înapoi stocat × 0,87 (randament dus-întors) × prețul de seară
+- bateria stochează min(tăiat, ce permite puterea ei în MW, SoC × MWh), cu SoC din pasul 4 (implicit 95 %)
+- seara dă înapoi stocat × randamentul dus-întors (implicit 0,87) × prețul de seară
 - lei/an = lei/zi × zilele senine pe an
 
-Nu ține cont de nori, degradare, taxe sau profilul real de preț: e pentru ordinul de mărime.
+Nu ține cont de nori, degradare, taxe sau profilul real de preț: e pentru ordinul de mărime. Rezultatul se numește **venit brut suplimentar estimat**: nu e profit.
+
+Exemplul: producție 49,66 MWh/zi, tăiat 5,25 MWh/zi (10,6 %), stocat 5,25 MWh, vândut seara 4,57 MWh, 3.199 lei/zi, **479.789 lei/an**. Fără BESS: 0 recuperat, 0 lei.
+
+Pasul 5 mai are:
+- un **tabel fără BESS / cu BESS** (produs, peste ATR, recuperat, pierdut, venit pe an);
+- **rezumatul proiectului**: fiecare verificare din pașii 1–4, cu starea ei;
+- butonul **„Tipărește rezumatul”**: la tipărire rămân doar rezultatele și rezumatul.
+
+Adăugarea unei baterii poate cere actualizarea avizului de racordare; se confirmă cu operatorul.
+
+## Limitele calculelor
+
+Ce rămâne de verificat în proiectul real (scris și în rezumatul din pasul 5):
+
+- Curentul admisibil al cablurilor, după pozare și temperatură.
+- Studiul de rețea, puterea reactivă și condițiile din ATR.
+- Reglajul și selectivitatea protecțiilor.
+- Fișele tehnice ale modelelor exacte de panou, invertor, transformator și baterie.
+- Profilul real de producție și de preț, costurile și degradarea bateriei.
+
+## Calcul pentru o locuință
+
+Se deschide din linkul „Calcul pentru o locuință” din subsol. Răspunde la „vreau panouri pe casă: câte, cum le leg, cât costă?”.
+Pentru cine nu știe datele tehnice. Scrii doar:
+- cât consumi pe lună (kWh, de pe factură);
+- orașul cel mai apropiat și încotro stă acoperișul;
+- panoul (din catalog).
+
+Primești: câte panouri îți trebuie, la ce invertor, **câte panouri pui pe un string**, cât produc pe an și un **preț estimativ**.
+
+Cum calculează:
+1. consum pe an = consum pe lună × 12
+2. cât produce 1 kWp la tine = valoarea PVGIS a orașului × factorul acoperișului
+3. kWp necesar = consum pe an ÷ producția unui kWp → panouri = ⌈kWp × 1000 ÷ Pmax⌉
+4. invertorul = cel mai mic invertor de casă din catalog care ia toate panourile, cu DC/AC ≤ 1,3 (întâi cele la care curentul panoului încape pe MPPT)
+5. stringurile = cele mai puține stringuri cu care fiecare string stă între minimul și maximul calculat ca la pasul 2 (iarna −20 °C, la Brașov și Suceava −25 °C; vara 70 °C)
+6. preț = kWp × preț pe kWp (3.500–5.000 lei, se poate schimba)
+
+Surse:
+- **Producția** pe oraș: [PVGIS 5.3](https://re.jrc.ec.europa.eu/pvg_tools/en/) (Comisia Europeană, JRC), baza SARAH3, înclinare optimă spre sud, pierderi 14 %, interogat pe 15.12.2026: București 1298, Cluj 1217, Iași 1217, Timișoara 1260, Constanța 1318, Craiova 1318, Brașov 1183, Suceava 1165 kWh/kWp pe an.
+- **Acoperișul** (PVGIS, București, față de 1298): sud 30° 1292 (×1,00), sud-est/sud-vest 30° 1215 (×0,94), est/vest 30° 1038–1046 (×0,80), plat 10° 1196 (×0,92).
+- **Prețul**: [Playtech, 12.03.2026](https://playtech.ro/2026/cat-costa-montarea-de-panouri-solare-in-2026-ce-ajutor-mai-primesti-de-la-stat/), „între 3.500 și 5.000 lei” pe kW instalat (panouri, invertor, structură, manoperă; fără baterie). E o medie de presă, nu o ofertă: pune prețul din ofertele tale.
+
+Exemplu: 300 kWh/lună, București, sud, Trina 450 W → 7 panouri (3,15 kWp), 1 string × 7, invertor Huawei 5 kW, ≈ 4089 kWh/an, 11.000–15.800 lei.
+
+Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la racordare; catalogul n-are încă invertoare sub 5 kW.
 
 ## Fișiere
 
@@ -171,11 +216,12 @@ Nu ține cont de nori, degradare, taxe sau profilul real de preț: e pentru ordi
 | `index.html` | pagina |
 | `calc.js` | toate formulele (funcții pure; merg și în browser, și în Node) |
 | `catalog.js` | panourile și invertoarele, cu datele și sursa din fișa tehnică |
-| `app.js` | tab-urile, câmpurile, cardurile cu ✔/✘ și formulele cu cifre |
-| `style.css` | aspectul, gândit întâi pentru telefon |
+| `app.js` | pașii, câmpurile, datele comune, validarea, cardurile cu trei stări și formulele cu cifre |
+| `style.css` | aspectul: telefon întâi, două coloane pe ecran lat, tipărire |
 | `test/calc.test.mjs` | testele cu valorile de referință |
 | `test/catalog.test.mjs` | catalogul: câmpuri + sursă la fiecare model, același rezultat ca datele scrise de mână |
-| `test/casa.test.mjs` | tab-ul Casa mea: panouri, stringuri, invertor și preț pentru câteva consumuri |
+| `test/proiect.test.mjs` | exemplul de prezentare: PV + BESS, fără BESS, SoC și randament, 22 de invertoare, circuitul |
+| `test/casa.test.mjs` | calculul pentru o locuință: panouri, stringuri, invertor și preț pentru câteva consumuri |
 
 ## Notă
 
