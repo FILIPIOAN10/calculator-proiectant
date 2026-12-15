@@ -395,17 +395,30 @@
           card(r.taiat <= 1e-6 ? true : 'partial', 'Energie tăiată (fără baterie)', f(r.taiat, 2) + ' MWh/zi',
             r.taiat <= 1e-6 ? 'PV nu trece de limita din aviz: nu se pierde nimic.' : 'Atât produc panourile peste ' + f(v.atrMw, 2) + ' MW la prânz — fără baterie se pierde (' + f(r.pctTaiat, 1) + ' % din producție).',
             'tăiat = ∫ max(0, P(t) − ATR) dt  = zona roșie din grafic'),
-          card(r.vandut > 0 || r.taiat <= 1e-6, 'Recuperat cu bateria, vândut seara', f(r.vandut, 2) + ' MWh/zi',
+          card(r.vandut > 0 || r.taiat <= 1e-6 ? true : 'partial', 'Recuperat cu bateria, vândut seara', f(r.vandut, 2) + ' MWh/zi',
             r.taiat <= 1e-6 ? 'Nu e nimic de recuperat; bateria poate face doar arbitraj din rețea.'
+              : !(r.stocat > 0) ? 'Proiect fără baterie: energia tăiată se pierde.'
               : 'Bateria stochează ' + f(r.stocat, 2) + ' MWh (' + limita + '), iar seara ajung în rețea ' + f(r.pctRecuperat, 0) + ' % din ce se tăia.',
             'stocat = min(tăiat ' + f(r.taiat, 2) + '; limita MW ' + f(r.incarcabil, 2) + '; ' + f(v.bessMwh, 3) + ' · ' + f(v.soc / 100, 2) + ' = ' + f(r.utilizabil, 2) + ') = ' + f(r.stocat, 2) + ' MWh\nvândut = ' + f(r.stocat, 2) + ' · RTE ' + f(v.rte, 2) + ' = ' + f(r.vandut, 2) + ' MWh'),
           card(r.leiZi > 0 || r.taiat <= 1e-6, 'Venit brut suplimentar estimat', f(r.leiZi, 0) + ' lei/zi · ' + f(r.leiAn, 0) + ' lei/an',
             r.taiat <= 1e-6 ? 'Fără tăiere nu apare venit în plus din modelul ăsta. Fără costuri, taxe și degradare: nu e profit.' : 'Energie care altfel se pierdea, vândută la prețul de seară. (Chiar și la prețul de prânz ar fi valorat ' + f(r.pierdutFaraBess, 0) + ' lei/zi.) Fără costuri, taxe și degradare: nu e profit.',
             'lei/zi = ' + f(r.vandut, 2) + ' MWh · ' + f(v.pretSeara, 0) + ' lei/MWh = ' + f(r.leiZi, 0) + '\nlei/an = ' + f(r.leiZi, 0) + ' · ' + f(v.zile, 0) + ' zile = ' + f(r.leiAn, 0), true)
         ];
+        var fara = C.pvBess({ pv: v.pvMw, atr: v.atrMw, bessMw: 0, bessMwh: 0, soc: v.soc, rte: v.rte,
+          pretAmiaza: v.pretAmiaza, pretSeara: v.pretSeara, zile: v.zile });
+        var compara = '<table class="compara"><thead><tr><th>Pe o zi senină</th><th>Fără BESS</th><th>Cu BESS</th></tr></thead><tbody>' +
+          '<tr><td>Energie produsă de PV</td><td>' + f(fara.prod, 1) + ' MWh</td><td>' + f(r.prod, 1) + ' MWh</td></tr>' +
+          '<tr><td>Energie peste limita ATR</td><td>' + f(fara.taiat, 2) + ' MWh</td><td>' + f(r.taiat, 2) + ' MWh</td></tr>' +
+          '<tr><td>Energie recuperată și livrată seara</td><td>' + f(fara.vandut, 2) + ' MWh</td><td>' + f(r.vandut, 2) + ' MWh</td></tr>' +
+          '<tr><td>Energie pierdută</td><td>' + f(fara.taiat, 2) + ' MWh</td><td>' + f(r.taiat - r.stocat, 2) + ' MWh</td></tr>' +
+          '<tr><td>Venit brut suplimentar estimat pe an</td><td>0 lei</td><td>' + f(r.leiAn, 0) + ' lei</td></tr>' +
+          '</tbody></table>';
         return {
           cards: cards,
           chart: chartSvg(v, r),
+          compara: compara,
+          rezumat: rezumatHtml(),
+          actions: [{ label: 'Tipărește rezumatul', run: function () { window.print(); } }],
           note: 'Model simplu, ca să vezi ordinul de mărime: zi senină de 12 h, producție = jumătate de sinusoidă cu vârful dat; ce trece de ATR se taie; bateria ia cât îi permit puterea (MW) și capacitatea (' + f(v.soc, 0) + ' % din MWh), iar seara dă înapoi × ' + f(v.rte, 2) + ' (randament dus-întors). Nu ține cont de nori, de degradare sau de taxe. Adăugarea unei baterii poate cere actualizarea avizului de racordare; se confirmă cu operatorul.',
           answer: r.taiat > 1e-6 ? '<b>Cum putem realiza acest proiect mai bine?</b>Cu o baterie, energia care la prânz s-ar tăia ajunge în rețea seara. În exemplu se recuperează ' + f(r.vandut, 2) + ' MWh pe zi din ' + f(r.taiat, 2) + ' MWh tăiați.' : ''
         };
@@ -499,6 +512,30 @@
     }
   ];
 
+  /* ---------- rezumatul proiectului (pasul 5) ---------- */
+  function rezumatHtml() {
+    var html = '<div class="rezumat"><h2>Rezumatul proiectului</h2>';
+    ['proiect', 'string', 'retea', 'bess'].forEach(function (id) {
+      var tab = TAB_BY_ID[id], res;
+      try { res = tab.compute(values(tab)); } catch (e) { res = null; }
+      html += '<h3>' + tab.nr + '. ' + esc(tab.name) + '</h3>';
+      if (!res) { html += '<p class="small">Date incomplete.</p>'; return; }
+      var lista = res.cards.filter(function (c) { return !c.sectiune && !c.nota; });
+      if (!lista.length) { html += '<p class="small">' + (id === 'bess' ? 'Proiect fără baterie.' : 'Nimic de arătat.') + '</p>'; return; }
+      html += '<ul>' + lista.map(function (c) {
+        var st = stare(c.ok);
+        return '<li>' + esc(c.title) + ': <b>' + esc(c.value) + '</b> — <span class="st ' + st.cls + '">' + st.text + '</span></li>';
+      }).join('') + '</ul>';
+    });
+    html += '<h3>Ce rămâne de verificat în proiectul real</h3><ul>' +
+      '<li>Curentul admisibil al cablurilor, după pozare și temperatură.</li>' +
+      '<li>Studiul de rețea, puterea reactivă și condițiile din ATR.</li>' +
+      '<li>Reglajul și selectivitatea protecțiilor.</li>' +
+      '<li>Fișele tehnice ale modelelor exacte de panou, invertor, transformator și baterie.</li>' +
+      '<li>Profilul real de producție și de preț, costurile și degradarea bateriei.</li></ul></div>';
+    return html;
+  }
+
   /* ---------- grafic PV + ATR ---------- */
   function chartSvg(v, r) {
     var W = 340, H = 170, L = 34, R = 8, T = 10, B = 24;
@@ -517,7 +554,7 @@
       ticks += '<text x="' + x(h) + '" y="' + (H - 8) + '" font-size="10" text-anchor="' + (h === 0 ? 'start' : h === 12 ? 'end' : 'middle') + '" fill="#5b6478">' + (6 + h) + ':00</text>';
     }
     return '<div class="chart box"><h2>Ziua senină: producție PV față de limita din aviz</h2>' +
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafic: producția PV pe o zi și limita ATR">' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc('Grafic: producția PV pe o zi, vârf ' + f(v.pvMw, 1) + ' MW, limita ATR ' + f(v.atrMw, 2) + ' MW') + '">' +
       '<defs><clipPath id="peste"><rect x="0" y="0" width="' + W + '" height="' + Math.max(0, yAtr) + '"/></clipPath></defs>' +
       '<line x1="' + L + '" y1="' + y(0) + '" x2="' + (W - R) + '" y2="' + y(0) + '" stroke="#c7cedb"/>' +
       '<polygon points="' + area + '" fill="#fde68a" opacity=".8"/>' +
@@ -527,10 +564,14 @@
       '<text x="' + (L + 2) + '" y="' + (yAtr - 4) + '" font-size="10" fill="#0f5e6e">ATR ' + f(v.atrMw, 2) + ' MW</text>' +
       '<text x="' + (L - 4) + '" y="' + (y(v.pvMw) + 3) + '" font-size="10" text-anchor="end" fill="#5b6478">' + f(v.pvMw, 1) + '</text>' +
       '<text x="' + (L - 4) + '" y="' + (y(0) + 3) + '" font-size="10" text-anchor="end" fill="#5b6478">0</text>' +
-      ticks + '</svg>' +
+      ticks +
+      '<text x="' + (W - R) + '" y="' + (H - 1) + '" font-size="9" text-anchor="end" fill="#5b6478">ora</text>' +
+      '<text x="' + (L - 4) + '" y="' + (T + 2) + '" font-size="9" text-anchor="end" fill="#5b6478">MW</text>' +
+      '</svg>' +
       '<div class="legend"><span><i class="sw" style="background:#fde68a"></i>intră în rețea</span>' +
       '<span><i class="sw" style="background:#ef4444"></i>peste aviz (tăiat): ' + f(r.taiat, 2) + ' MWh</span>' +
-      '<span><i class="sw" style="background:#0f5e6e"></i>limita din aviz</span></div></div>';
+      '<span><i class="sw" style="background:#0f5e6e"></i>limita din aviz</span>' +
+      '<span>recuperat cu bateria: ' + f(r.vandut, 2) + ' MWh</span></div></div>';
   }
 
   /* ---------- stare + randare ---------- */
