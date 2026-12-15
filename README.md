@@ -1,6 +1,6 @@
 # Calculator proiectant electric
 
-O aplicație mică, într-o singură pagină, pentru predimensionarea unui **parc fotovoltaic cu baterii (PV + BESS)** și a infrastructurii electrice **JT/MT**. E gândită ca demonstrație de 3–5 minute: datele unui proiect se scriu o singură dată, iar cei 5 pași le folosesc pe rând.
+O aplicație mică, într-o singură pagină, pentru predimensionarea unui **parc fotovoltaic cu baterii (PV + BESS)** și a infrastructurii electrice **JT/MT**. E gândită ca demonstrație de 3–5 minute: datele unui proiect se scriu o singură dată, iar cei 6 pași le folosesc pe rând.
 
 Fiecare rezultat arată:
 
@@ -40,10 +40,10 @@ node --test
 | BESS | 5 MW / 10,032 MWh, SoC 95 %, randament 0,97, servicii proprii 75 kW, 1 ciclu/zi, cerut 9 MWh |
 | Prețuri | 250 lei/MWh la prânz, 700 lei/MWh seara, 150 zile, randament dus-întors 0,87 |
 
-## Cei 5 pași
+## Cei 6 pași
 
 ### 1. Date proiect
-Puterea PV, limita din aviz (ATR), tensiunile MT/JT și transformatoarele. Le scrii aici o dată; pașii 2–5 le folosesc.
+Puterea PV, limita din aviz (ATR), tensiunile MT/JT și transformatoarele. Le scrii aici o dată; pașii 2–6 le folosesc.
 
 - surplus la vârf = PV − ATR = 6,50 − 5,00 = **1,50 MW** (Orientativ: se taie la prânz)
 - putere în transformatoare = 3 × 2500 = 7500 kVA ≥ 6500 kW (Orientativ: puterea reactivă și încărcarea BESS se verifică separat; sub puterea PV → Nu trece)
@@ -143,14 +143,29 @@ Exemplu: 300 kW, 800 V, cos φ 1, 150 m, Al-XLPE 185 mm², 30 kA, 0,2 s → I = 
 Nu verifică încălzirea în regim normal (curentul admisibil din tabelul producătorului, după pozare): aia se face separat.
 
 ### 4. BESS
-Cât dă de fapt o baterie în rețea. Puterea, capacitatea și SoC sunt date comune: le folosește și pasul 5. Cu 0 MW sau 0 MWh, proiectul e „fără baterie”.
+Cât dă de fapt o baterie în rețea. Puterea, capacitatea și SoC sunt date comune: le folosește și pasul 6. Cu 0 MW sau 0 MWh, proiectul e „fără baterie”.
 
 - ore = MWh / MW · C-rate = MW / MWh
 - energie la PCC = MWh · SoC · randament − servicii proprii · ore
 
 Exemplu: 5 MW / 10,032 MWh, SoC 95 %, randament 0,97, servicii proprii 75 kW → 2,01 h, 0,50C, **9,09 MWh la PCC (90,65 %)**. C-rate și ciclurile sunt Orientative: limita exactă e în fișa și garanția producătorului.
 
-### 5. Comparație și concluzii — „Cum putem realiza acest proiect mai bine?”
+### 5. Materiale și cost
+Cantitățile vin din pașii 1, 2 și 4; prețurile vin din oferte publice salvate în `catalog.js` (`OFERTE`), fiecare cu furnizor, link, monedă, TVA, unitate de vânzare și data verificării.
+
+- invertoare = ⌈P parc ÷ P invertor⌉ · panouri = invertoare × panourile pe un invertor (pasul 2)
+- transformatoare = numărul din pasul 1 · BESS = un sistem complet, dacă puterea și capacitatea sunt peste 0
+- preț pe bucată fără TVA = prețul de pe pagină ÷ bucățile din unitate (palet), cu TVA scos dacă pagina îl include
+- se folosește cea mai ieftină ofertă pentru **modelul exact**; un preț scris de tine o înlocuiește
+- fără ofertă publică → „Necesită ofertă”: linia nu intră în total și nu devine zero
+- lei și EUR se adună doar dacă scrii cursul EUR
+- oferta mai veche de 90 de zile e marcată „ofertă veche, reverifică”
+
+Exemplul: 22 invertoare × 37.100 lei = **816.200 lei fără TVA** (ElectricUP, verificat la 15.12.2026). Panoul Jinko 610 W nu are ofertă publică pentru modelul exact, iar transformatoarele și BESS se cumpără pe ofertă: devizul apare „incomplet”. Cu panoul JA Solar 605 W: 13.200 panouri × 504,90 lei = 6.664.680 lei.
+
+Nu sunt incluse structura, cablurile, tablourile, celulele de MT, lucrările civile, montajul, transportul, proiectarea și avizele. Prețul public pe bucată nu este prețul de achiziție pentru cantitățile unui parc.
+
+### 6. Comparație și concluzii — „Cum putem realiza acest proiect mai bine?”
 Parcul poate produce la prânz mai mult decât are voie să dea în rețea (puterea din aviz / ATR). Fără baterie, surplusul se taie. Cu baterie, îl stochezi și îl vinzi seara, mai scump: **același aviz, același punct de conexiune, mai mult venit.**
 
 Model simplu (scris și în aplicație):
@@ -165,16 +180,16 @@ Nu ține cont de nori, degradare, taxe sau profilul real de preț: e pentru ordi
 
 Exemplul: producție 49,66 MWh/zi, tăiat 5,25 MWh/zi (10,6 %), stocat 5,25 MWh, vândut seara 4,57 MWh, 3.199 lei/zi, **479.789 lei/an**. Fără BESS: 0 recuperat, 0 lei.
 
-Pasul 5 mai are:
+Pasul 6 mai are:
 - un **tabel fără BESS / cu BESS** (produs, peste ATR, recuperat, pierdut, venit pe an);
-- **rezumatul proiectului**: fiecare verificare din pașii 1–4, cu starea ei;
+- **rezumatul proiectului**: fiecare verificare din pașii 1–5, cu starea ei;
 - butonul **„Tipărește rezumatul”**: la tipărire rămân doar rezultatele și rezumatul.
 
 Adăugarea unei baterii poate cere actualizarea avizului de racordare; se confirmă cu operatorul.
 
 ## Limitele calculelor
 
-Ce rămâne de verificat în proiectul real (scris și în rezumatul din pasul 5):
+Ce rămâne de verificat în proiectul real (scris și în rezumatul din pasul 6):
 
 - Curentul admisibil al cablurilor, după pozare și temperatură.
 - Studiul de rețea, puterea reactivă și condițiile din ATR.
@@ -215,12 +230,13 @@ Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la raco
 | --- | --- |
 | `index.html` | pagina |
 | `calc.js` | toate formulele (funcții pure; merg și în browser, și în Node) |
-| `catalog.js` | panourile și invertoarele, cu datele și sursa din fișa tehnică |
+| `catalog.js` | panourile și invertoarele, cu datele și sursa din fișa tehnică; ofertele publice de preț (`OFERTE`) |
 | `app.js` | pașii, câmpurile, datele comune, validarea, cardurile cu trei stări și formulele cu cifre |
 | `style.css` | aspectul: telefon întâi, două coloane pe ecran lat, tipărire |
 | `test/calc.test.mjs` | testele cu valorile de referință |
 | `test/catalog.test.mjs` | catalogul: câmpuri + sursă la fiecare model, același rezultat ca datele scrise de mână |
 | `test/proiect.test.mjs` | exemplul de prezentare: PV + BESS, fără BESS, SoC și randament, 22 de invertoare, circuitul |
+| `test/materiale.test.mjs` | ofertele din catalog, prețul pe bucată fără TVA, alegerea ofertei, cantitățile și devizul |
 | `test/casa.test.mjs` | calculul pentru o locuință: panouri, stringuri, invertor și preț pentru câteva consumuri |
 
 ## Notă
