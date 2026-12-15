@@ -150,6 +150,10 @@
 
   /* ---------- 4. BESS ---------- */
   function bess(p) {
+    if (!(p.mw > 0) || !(p.mwh > 0)) {
+      return { faraBess: true, ore: 0, cRate: 0, auxMwh: 0, ePcc: 0, pct: 0,
+        cicluriAn: 0, mwhAn: 0, okCerut: false, okCRate: true, okCicluri: true };
+    }
     var ore = p.mwh / p.mw;
     var cRate = p.mw / p.mwh;
     var auxMwh = p.auxKw / 1000 * ore;
@@ -183,17 +187,26 @@
       taiat += exces * dt;
       incarcabil += Math.min(exces, p.bessMw) * dt;   // limita de putere a BESS
     }
-    var utilizabil = p.bessMwh * 0.95;                 // fereastra SoC 95 %
-    var stocat = Math.min(taiat, incarcabil, utilizabil);
-    var vandut = stocat * RTE;
+    var soc = p.soc != null ? p.soc : 95;              // % din capacitate
+    var rte = p.rte != null ? p.rte : RTE;             // randament dus-întors
+    var utilizabil = p.bessMwh * soc / 100;
+    var stocat = Math.max(0, Math.min(taiat, incarcabil, utilizabil));
+    var vandut = stocat * rte;
     var leiZi = vandut * p.pretSeara;
     return {
       prod: prod, taiat: taiat, incarcabil: incarcabil, utilizabil: utilizabil,
       stocat: stocat, vandut: vandut, leiZi: leiZi, leiAn: leiZi * p.zile,
       pierdutFaraBess: taiat * p.pretAmiaza,
       pctTaiat: prod > 0 ? taiat / prod * 100 : 0,
-      pctRecuperat: taiat > 0 ? vandut / taiat * 100 : 0
+      pctRecuperat: taiat > 0 ? vandut / taiat * 100 : 0,
+      soc: soc, rte: rte
     };
+  }
+
+  /** Câte invertoare îi trebuie unui parc: ⌈P parc ÷ P invertor⌉. pvMw în MW, pacW în W. */
+  function nrInvertoare(pvMw, pacW) {
+    if (!(pvMw > 0) || !(pacW > 0)) return 0;
+    return Math.ceil(pvMw * 1e6 / pacW - 1e-9);
   }
 
   /* ---------- 6. Casa mea: din consum → câte panouri, ce invertor, cum le legi, cât costă ---------- */
@@ -245,7 +258,7 @@
   }
 
   var Calc = {
-    casa: casa,
+    casa: casa, nrInvertoare: nrInvertoare,
     SQRT3: SQRT3, SECTIUNI: SECTIUNI, ACB: ACB, ICU: ICU, HH: HH, GAMMA: GAMMA, K: K,
     RTE: RTE, ZI_ORE: ZI_ORE,
     DCAC_MIN: DCAC_MIN, DCAC_MAX: DCAC_MAX, dcAcLayout: dcAcLayout,
