@@ -1,0 +1,163 @@
+/*
+ * calc.js — formulele aplicației „Calculator proiectant electric”.
+ * Doar funcții pure (fără DOM). Merge și în browser (window.Calc),
+ * și în Node (module.exports), ca să poată fi testate cu `node --test`.
+ */
+(function (root) {
+  'use strict';
+
+  var SQRT3 = 1.732;
+  var SECTIUNI = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300, 400, 500, 630];
+  var ACB = [630, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000];
+  var ICU = [25, 36, 50, 65];
+  var HH = [6.3, 10, 16, 20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200];
+  var GAMMA = { Cu: 56, Al: 34 };
+  var K = { Cu: { PVC: 115, XLPE: 143 }, Al: { PVC: 76, XLPE: 94 } };
+
+  /** Prima valoare din listă ≥ x (sau null dacă nu există). */
+  function nextStandard(list, x) {
+    for (var i = 0; i < list.length; i++) if (list[i] >= x - 1e-9) return list[i];
+    return null;
+  }
+
+  /* ---------- 1. String PV ---------- */
+  function stringPV(p) {
+    var bVoc = Math.abs(p.betaVoc) / 100;
+    var bVmp = Math.abs(p.betaVmp) / 100;
+    var vocMax = p.voc * (1 + bVoc * (25 - p.tmin));        // iarna, la rece
+    var nMax = Math.floor(p.umax / vocMax);
+    var vmpHot = p.vmp * (1 - bVmp * (p.tmax - 25));        // vara, celula caldă
+    var vmpCold = p.vmp * (1 + bVmp * (25 - p.tmin));       // iarna
+    var nMin = Math.ceil(p.mpptMin / vmpHot);
+    var nMaxMppt = Math.floor(p.mpptMax / vmpCold);
+    var iCalc = 1.25 * p.isc;
+    var stringsPerMppt = Math.floor(p.imaxMppt / iCalc + 1e-9);
+    var n = p.n;
+    return {
+      vocMax: vocMax, nMax: nMax, vmpHot: vmpHot, vmpCold: vmpCold,
+      nMin: nMin, nMaxMppt: nMaxMppt, iCalc: iCalc, stringsPerMppt: stringsPerMppt,
+      n: n,
+      uStringCold: n * vocMax,           // tensiunea maximă a stringului
+      uStringHot: n * vmpHot,            // tensiunea de lucru vara
+      uStringWinter: n * vmpCold,        // tensiunea de lucru iarna
+      uStringStc: n * p.vmp,             // tensiunea de lucru la 25 °C
+      okUmax: n * vocMax <= p.umax,
+      okMpptMin: n * vmpHot >= p.mpptMin,
+      okMpptMax: n * vmpCold <= p.mpptMax,
+      okCurrent: stringsPerMppt >= 1
+    };
+  }
+
+  /* ---------- 2. Cablu ---------- */
+  function cableCurrent(p) {
+    if (p.sursa !== 'P') return p.i;
+    var w = p.pKw * 1000;
+    return p.sistem === 'AC3' ? w / (SQRT3 * p.u * p.cos) : w / (p.u * p.cos);
+  }
+
+  function voltageDrop(sistem, i, l, gamma, s, cos) {
+    return sistem === 'AC3'
+      ? SQRT3 * i * l * cos / (gamma * s)
+      : 2 * l * i / (gamma * s);
+  }
+
+  function cable(p) {
+    var i = cableCurrent(p);
+    var gamma = GAMMA[p.material];
+    var k = K[p.material][p.izolatie];
+    var cos = p.sistem === 'AC3' ? p.cos : 1;
+    var du = voltageDrop(p.sistem, i, p.l, gamma, p.s, cos);
+    var duPct = du / p.u * 100;
+    var sTermic = p.iscKa * 1000 * Math.sqrt(p.t) / k;
+    var recomandat = null;
+    for (var j = 0; j < SECTIUNI.length; j++) {
+      var s = SECTIUNI[j];
+      var d = voltageDrop(p.sistem, i, p.l, gamma, s, cos) / p.u * 100;
+      if (d <= p.duMaxPct + 1e-9 && s >= sTermic - 1e-9) { recomandat = s; break; }
+    }
+    return {
+      i: i, gamma: gamma, k: k, cos: cos, du: du, duPct: duPct,
+      sTermic: sTermic, sTermicStd: nextStandard(SECTIUNI, sTermic),
+      recomandat: recomandat,
+      okDu: duPct <= p.duMaxPct + 1e-9,
+      okTermic: p.s >= sTermic - 1e-9
+    };
+  }
+
+  /* ---------- 3. Post de transformare ---------- */
+  function trafo(p) {
+    var inMt = p.kva / (SQRT3 * p.uMt);              // kVA / kV = A
+    var inJt = p.kva / (SQRT3 * p.uJt);
+    var isc = inJt * 100 / p.uk;                     // A
+    var iscKa = isc / 1000;
+    var acb = nextStandard(ACB, inJt);
+    var icu = nextStandard(ICU, iscKa);
+    var hhMin = 1.5 * inMt, hhMax = 2 * inMt;
+    var hhList = HH.filter(function (x) { return x >= hhMin - 1e-9 && x <= hhMax + 1e-9; });
+    var iscPeMt = isc / (p.uMt / p.uJt);
+    return {
+      inMt: inMt, inJt: inJt, isc: isc, iscKa: iscKa, acb: acb, icu: icu,
+      hhMin: hhMin, hhMax: hhMax, hhList: hhList,
+      hhSugerat: hhList.length ? hhList[hhList.length - 1] : nextStandard(HH, hhMin),
+      iscPeMt: iscPeMt
+    };
+  }
+
+  /* ---------- 4. BESS ---------- */
+  function bess(p) {
+    var ore = p.mwh / p.mw;
+    var cRate = p.mw / p.mwh;
+    var auxMwh = p.auxKw / 1000 * ore;
+    var ePcc = p.mwh * p.soc / 100 * p.eff - auxMwh;
+    var pct = ePcc / p.mwh * 100;
+    return {
+      ore: ore, cRate: cRate, auxMwh: auxMwh, ePcc: ePcc, pct: pct,
+      cicluriAn: p.cicluri * 365,
+      mwhAn: ePcc * p.cicluri * 365,
+      okCerut: ePcc >= p.cerutMwh - 1e-9,
+      okCRate: cRate <= 1 + 1e-9,
+      okCicluri: p.cicluri <= 2
+    };
+  }
+
+  /* ---------- 5. PV + BESS cu limita din aviz ---------- */
+  var RTE = 0.87;
+  var ZI_ORE = 12;
+
+  /** Producția PV la ora t (0…12 h de la răsărit): jumătate de sinusoidă. */
+  function pvAt(pv, t) {
+    return pv * Math.sin(Math.PI * t / ZI_ORE);
+  }
+
+  function pvBess(p) {
+    var dt = 0.001, prod = 0, taiat = 0, incarcabil = 0;
+    for (var t = dt / 2; t < ZI_ORE; t += dt) {
+      var pw = pvAt(p.pv, t);
+      var exces = Math.max(0, pw - p.atr);
+      prod += pw * dt;
+      taiat += exces * dt;
+      incarcabil += Math.min(exces, p.bessMw) * dt;   // limita de putere a BESS
+    }
+    var utilizabil = p.bessMwh * 0.95;                 // fereastra SoC 95 %
+    var stocat = Math.min(taiat, incarcabil, utilizabil);
+    var vandut = stocat * RTE;
+    var leiZi = vandut * p.pretSeara;
+    return {
+      prod: prod, taiat: taiat, incarcabil: incarcabil, utilizabil: utilizabil,
+      stocat: stocat, vandut: vandut, leiZi: leiZi, leiAn: leiZi * p.zile,
+      pierdutFaraBess: taiat * p.pretAmiaza,
+      pctTaiat: prod > 0 ? taiat / prod * 100 : 0,
+      pctRecuperat: taiat > 0 ? vandut / taiat * 100 : 0
+    };
+  }
+
+  var Calc = {
+    SQRT3: SQRT3, SECTIUNI: SECTIUNI, ACB: ACB, ICU: ICU, HH: HH, GAMMA: GAMMA, K: K,
+    RTE: RTE, ZI_ORE: ZI_ORE,
+    nextStandard: nextStandard, stringPV: stringPV, cableCurrent: cableCurrent,
+    voltageDrop: voltageDrop, cable: cable, trafo: trafo, bess: bess, pvAt: pvAt, pvBess: pvBess
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = Calc;
+  else root.Calc = Calc;
+})(this);
