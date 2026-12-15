@@ -1,0 +1,125 @@
+/*
+ * catalog.js — panouri și invertoare cu datele din fișa tehnică a producătorului.
+ * Fiecare cifră e copiată din tabelul fișei indicate în `sursa` (citită pe 2026-12-15).
+ * Nu sunt valori „tipice”: un model fără fișă oficială citită nu intră aici.
+ * Merge și în browser (window.Catalog), și în Node (module.exports).
+ */
+(function (root) {
+  'use strict';
+
+  var CITIT = 'citită pe 15.12.2026';
+
+  /*
+   * Panou: pmax W · voc V · vmp V · isc A · imp A (toate la STC)
+   * betaVoc %/°C · betaVmp %/°C (dacă fișa nu-l dă, punem coeficientul Pmax și scriem asta)
+   */
+  var PANOURI = [
+    {
+      id: 'cs-cs61-54td-460', tip: 'rezidential',
+      nume: 'Canadian Solar TOPHiKu6 CS6.1-54TD-460 (460 W)',
+      pmax: 460, voc: 39.3, vmp: 33.4, isc: 14.69, imp: 13.78,
+      betaVoc: -0.25, betaVmp: -0.29, betaVmpDinPmax: true,
+      sursa: 'Fișa Canadian Solar CS6.1-54TD-460|465|470, ©CSJ JUL.2024_V1.5 — https://csisolar.co.jp/wp-content/themes/canadian_solar/pdf/CS6.1-54TD-460-470.pdf (' + CITIT + ')'
+    },
+    {
+      id: 'trina-450neg9r28', tip: 'rezidential',
+      nume: 'Trina Vertex S+ TSM-450NEG9R.28 (450 W)',
+      pmax: 450, voc: 52.9, vmp: 44.6, isc: 10.74, imp: 10.09,
+      betaVoc: -0.24, betaVmp: -0.29, betaVmpDinPmax: true,
+      sursa: 'Fișa Trina TSM-NEG9R.28 440-470W, Version TSM_APAC_EN_2025_D — https://www-cdn.trinasolar.com/wwwstorage/sites/6/DT-M-0043-APAC-EN-Datasheet_210R_NEG9R.28_440-470-EN_2025_D_web.pdf (' + CITIT + ')'
+    },
+    {
+      id: 'jinko-610n-78hl4-bdv', tip: 'parc',
+      nume: 'Jinko Tiger Neo JKM610N-78HL4-BDV (610 W)',
+      pmax: 610, voc: 55.31, vmp: 45.6, isc: 14.03, imp: 13.38,
+      betaVoc: -0.25, betaVmp: -0.30, betaVmpDinPmax: true,
+      sursa: 'Fișa Jinko JKM590-610N-78HL4-BDV-F1-EN (IEC 2016), ©2021 — https://www.jinkosolar.com/uploads/61a0507f/JKM590-610N-78HL4-BDV-F1-EN.pdf (' + CITIT + ')'
+    },
+    {
+      id: 'trina-640neg19rc20', tip: 'parc',
+      nume: 'Trina Vertex N TSM-NEG19RC.20 (640 W)',
+      pmax: 640, voc: 49.3, vmp: 41.06, isc: 16.51, imp: 15.6,
+      betaVoc: -0.24, betaVmp: -0.29, betaVmpDinPmax: true,
+      sursa: 'Fișa Trina Vertex N NEG19RC.20 625-650W, Version TSM_EN_2025_D — https://www-cdn.trinasolar.com/wwwstorage/sites/3/DT-M-0045-G-EN-K-Datasheet_Vertex_NEG19RC.20_2025_D.pdf (' + CITIT + ')'
+    }
+  ];
+
+  /*
+   * Invertor: umax V (tensiune DC maximă) · mpptMin/mpptMax V · nMppt
+   * imaxMppt A (curent maxim de lucru pe MPPT) · iscMaxMppt A (curent de scurtcircuit maxim pe MPPT)
+   * intrariMppt (câte stringuri intră direct într-un MPPT; 0 = prin cutii de joncțiune, fără limită în invertor)
+   * pac W (puterea AC nominală)
+   */
+  var INVERTOARE = [
+    {
+      id: 'huawei-5ktl-m1', tip: 'rezidential',
+      nume: 'Huawei SUN2000-5KTL-M1 (5 kW)',
+      umax: 1100, mpptMin: 140, mpptMax: 980, nMppt: 2, imaxMppt: 11, iscMaxMppt: 15, intrariMppt: 1, pac: 5000,
+      sursa: 'Fișa Huawei SUN2000-5/8/10KTL-M1, Version No.:01-(20190716) — https://solar.huawei.com/-/media/Solar/attachment/pdf/apac/datasheet/SUN2000-5-10KTL-M1.pdf (' + CITIT + ')'
+    },
+    {
+      id: 'huawei-10ktl-m1', tip: 'rezidential',
+      nume: 'Huawei SUN2000-10KTL-M1 (10 kW)',
+      umax: 1100, mpptMin: 140, mpptMax: 980, nMppt: 2, imaxMppt: 11, iscMaxMppt: 15, intrariMppt: 1, pac: 10000,
+      sursa: 'Fișa Huawei SUN2000-5/8/10KTL-M1, Version No.:01-(20190716) — https://solar.huawei.com/-/media/Solar/attachment/pdf/apac/datasheet/SUN2000-5-10KTL-M1.pdf (' + CITIT + ')'
+    },
+    {
+      id: 'growatt-mod10ktl3-x', tip: 'rezidential',
+      nume: 'Growatt MOD 10KTL3-X (10 kW)',
+      umax: 1100, mpptMin: 140, mpptMax: 1000, nMppt: 2, imaxMppt: 13, iscMaxMppt: 16, intrariMppt: 1, pac: 10000,
+      sursa: 'Fișa Growatt MOD10~15KTL3-X(AU), coloana MOD 10KTL3-X-AU (încărcată 15.11.2022) — https://au.growatt.com/upload/file/20221115/007b7fe49d86c80457d680eed6bac11a.pdf (' + CITIT + ')'
+    },
+    {
+      id: 'huawei-330ktl-h1', tip: 'parc',
+      nume: 'Huawei SUN2000-330KTL-H1 (300 kW)',
+      umax: 1500, mpptMin: 500, mpptMax: 1500, nMppt: 6, imaxMppt: 65, iscMaxMppt: 115, intrariMppt: 4, pac: 300000,
+      nota: 'Fișa dă 4/5/5/4/5/5 intrări pe MPPT (28 în total); calculăm cu 4 pe fiecare MPPT, ca să fim acoperitori.',
+      sursa: 'Broșura Huawei SUN2000-330KTL-H1-Brochure-EN-V202502 — https://solar.huawei.com/dam/asset/view/e8eb12ab0f6b436e81df5627041ef206.pdf (' + CITIT + ')'
+    },
+    {
+      id: 'sungrow-sg350hx', tip: 'parc',
+      nume: 'Sungrow SG350HX (320 kVA la 40 °C)',
+      umax: 1500, mpptMin: 500, mpptMax: 1500, nMppt: 12, imaxMppt: 40, iscMaxMppt: 60, intrariMppt: 2, pac: 320000,
+      nota: 'Fișa dă 352 kVA la 30 °C, 320 kVA la 40 °C, 295 kVA la 50 °C; calculăm cu 320 kVA. Varianta standard are 12 MPPT (opțional 14 sau 16).',
+      sursa: 'Fișa Sungrow SG350HX, ©2023, Version 20 — https://info-support.sungrowpower.com/application/pdf/2023/12/29/DS_20231208_SG350HX_Datasheet_V20_EN.pdf (' + CITIT + ')'
+    },
+    {
+      id: 'sma-shp150-20', tip: 'parc',
+      nume: 'SMA Sunny Highpower PEAK3 SHP 150-20 (150 kW)',
+      umax: 1500, mpptMin: 880, mpptMax: 1450, nMppt: 1, imaxMppt: 180, iscMaxMppt: 325, intrariMppt: 0, pac: 150000,
+      nota: 'Are un singur MPPT; stringurile se adună în cutii de joncțiune (DC combiner) în teren, nu direct în invertor.',
+      sursa: 'Fișa SMA SHP-20-DS-en-22 — https://files.sma.de/downloads/SHP-20-DS-en-22.pdf (' + CITIT + ')'
+    }
+  ];
+
+  var CAMPURI_PANOU = ['pmax', 'voc', 'vmp', 'isc', 'imp', 'betaVoc', 'betaVmp'];
+  var CAMPURI_INVERTOR = ['umax', 'mpptMin', 'mpptMax', 'nMppt', 'imaxMppt', 'iscMaxMppt', 'intrariMppt', 'pac'];
+
+  function find(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  /** Valorile pe care le pune în formular un panou din catalog (numele câmpurilor din tab-ul String PV). */
+  function panouInputs(p) {
+    return { pmod: p.pmax, voc: p.voc, vmp: p.vmp, isc: p.isc, imp: p.imp, betaVoc: p.betaVoc, betaVmp: p.betaVmp };
+  }
+  /** Valorile pe care le pune în formular un invertor din catalog. */
+  function invertorInputs(inv) {
+    return {
+      umax: inv.umax, mpptMin: inv.mpptMin, mpptMax: inv.mpptMax, nMppt: inv.nMppt,
+      imaxMppt: inv.imaxMppt, iscMaxMppt: inv.iscMaxMppt, intrariMppt: inv.intrariMppt, pac: inv.pac
+    };
+  }
+
+  var Catalog = {
+    PANOURI: PANOURI, INVERTOARE: INVERTOARE,
+    CAMPURI_PANOU: CAMPURI_PANOU, CAMPURI_INVERTOR: CAMPURI_INVERTOR,
+    panou: function (id) { return find(PANOURI, id); },
+    invertor: function (id) { return find(INVERTOARE, id); },
+    panouInputs: panouInputs, invertorInputs: invertorInputs
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = Catalog;
+  else root.Catalog = Catalog;
+})(this);

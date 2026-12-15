@@ -29,16 +29,62 @@ node --test
 ## Cele 5 tab-uri
 
 ### ☀️ String PV
-Câte panouri pui în serie pe un string, ca stringul să încapă în invertor iarna (rece → tensiune mare) și vara (cald → tensiune mică), și câte stringuri pui pe un MPPT.
+Alegi **panoul** și **invertorul** din liste (sau „Altul”, ca să scrii tu datele) și **locul** (câmpie −20 °C, munte −25 °C sau temperatura ta). Aplicația spune direct, sus și cu litere mari:
 
-- Voc,max = Voc · (1 + |β| · (25 − Tmin))
-- Nmax = ⌊Umax invertor ÷ Voc,max⌋
-- Vmp vara = Vmp · (1 − |βVmp| · (Tcelulă − 25)); Nmin = ⌈MPPT min ÷ Vmp vara⌉
-- curent de calcul = 1,25 · Isc; stringuri pe MPPT = ⌊Imax MPPT ÷ (1,25 · Isc)⌋
+> **Poți pune între Nmin și Nmax panouri pe un string**, câte stringuri pe fiecare MPPT și câte panouri ia invertorul în total.
 
-Exemplu: Voc 51,0 V, −0,25 %/°C, −20 °C, invertor 1500 V → Voc,max = 56,7 V → **26 panouri** (26 × 56,7 = 1475 V < 1500 V); curent de calcul 1,25 × 14,2 = 17,75 A.
+Formulele:
+
+- Voc,max = Voc · (1 + |β| · (25 − Tmin)) → Nmax = ⌊Umax invertor ÷ Voc,max⌋ (și ⌊MPPT max ÷ Vmp iarna⌋, dacă e mai mic)
+- Vmp vara = Vmp · (1 − |βVmp| · (Tcelulă − 25)) → Nmin = ⌈MPPT min ÷ Vmp vara⌉
+- stringuri pe MPPT = cel mai mic dintre:
+  - ⌊Isc max pe MPPT ÷ Isc panou⌋ (dacă nu știi Isc max al invertorului: ⌊I max ÷ (1,25 · Isc)⌋),
+  - ⌊I max pe MPPT ÷ Imp⌋ (minim 1),
+  - numărul de intrări pe MPPT.
+- curentul de lucru: stringuri · Imp ≤ I max pe MPPT; peste, invertorul taie din curent (✘ cu procentul pierdut).
+- câte panouri ia invertorul: caută stringuri × panouri (între Nmin și Nmax, cel mult câte stringuri încap), cu raportul **DC/AC = putere panouri ÷ putere AC** cât mai mare, dar ≤ 1,3; ✔ dacă iese între 1,1 și 1,3.
+
+Exemplu (date introduse de mână): Voc 51,0 V, −0,25 %/°C, −20 °C, invertor 1500 V → Voc,max = 56,7 V → **26 panouri** (26 × 56,7 = 1475 V < 1500 V); curent de calcul 1,25 × 14,2 = 17,75 A.
+
+Exemple din catalog:
+
+| Panou + invertor | Panouri pe string | Stringuri | Total |
+| --- | --- | --- | --- |
+| Trina 450 W + Huawei SUN2000-10KTL-M1 | 4…18 | 1 pe MPPT × 2 | 2 × 14 = 28 panouri, 12,6 kWp (DC/AC 1,26) |
+| Jinko 610 W + Sungrow SG350HX | 13…24 | 2 pe MPPT × 12 | 24 × 24 = 576 panouri, 351 kWp (DC/AC 1,10) |
+| Jinko 610 W + Huawei SUN2000-330KTL-H1 | 13…24 | 4 pe MPPT × 6 | 24 × 24 = 576 panouri (DC/AC 1,17) |
 
 Butonul **„Folosește în tab-ul Cablu (DC)”** trimite Imp și tensiunea stringului în tab-ul Cablu.
+
+#### Catalogul (`catalog.js`)
+
+O pagină statică nu poate citi singură fișele de pe site-urile producătorilor, așa că datele stau în aplicație. **Fiecare cifră e copiată din tabelul fișei tehnice oficiale** (citite pe 15.12.2026), iar fiecare model are câmpul `sursa` cu fișa și linkul. Unde fișa nu dă coeficientul Vmp, se folosește coeficientul Pmax și aplicația spune asta. Înainte de un proiect real, verifică pe fișa modelului exact (variante, versiuni).
+
+Panouri:
+
+| Model | Pmax | Voc | Vmp | Isc | Imp | β Voc | β Pmax | Fișa |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Canadian Solar TOPHiKu6 CS6.1-54TD-460 | 460 W | 39,3 V | 33,4 V | 14,69 A | 13,78 A | −0,25 | −0,29 | [CS6.1-54TD-460\|465\|470, JUL.2024_V1.5](https://csisolar.co.jp/wp-content/themes/canadian_solar/pdf/CS6.1-54TD-460-470.pdf) |
+| Trina Vertex S+ TSM-450NEG9R.28 | 450 W | 52,9 V | 44,6 V | 10,74 A | 10,09 A | −0,24 | −0,29 | [TSM_APAC_EN_2025_D](https://www-cdn.trinasolar.com/wwwstorage/sites/6/DT-M-0043-APAC-EN-Datasheet_210R_NEG9R.28_440-470-EN_2025_D_web.pdf) |
+| Jinko Tiger Neo JKM610N-78HL4-BDV | 610 W | 55,31 V | 45,6 V | 14,03 A | 13,38 A | −0,25 | −0,30 | [JKM590-610N-78HL4-BDV-F1-EN](https://www.jinkosolar.com/uploads/61a0507f/JKM590-610N-78HL4-BDV-F1-EN.pdf) |
+| Trina Vertex N TSM-NEG19RC.20 640 W | 640 W | 49,3 V | 41,06 V | 16,51 A | 15,6 A | −0,24 | −0,29 | [TSM_EN_2025_D](https://www-cdn.trinasolar.com/wwwstorage/sites/3/DT-M-0045-G-EN-K-Datasheet_Vertex_NEG19RC.20_2025_D.pdf) |
+
+Invertoare:
+
+| Model | U DC max | MPPT | Nr. MPPT | I max / Isc max pe MPPT | Intrări pe MPPT | Putere AC | Fișa |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Huawei SUN2000-5KTL-M1 | 1100 V | 140–980 V | 2 | 11 A / 15 A | 1 | 5 kW | [Version 01 (20190716)](https://solar.huawei.com/-/media/Solar/attachment/pdf/apac/datasheet/SUN2000-5-10KTL-M1.pdf) |
+| Huawei SUN2000-10KTL-M1 | 1100 V | 140–980 V | 2 | 11 A / 15 A | 1 | 10 kW | [Version 01 (20190716)](https://solar.huawei.com/-/media/Solar/attachment/pdf/apac/datasheet/SUN2000-5-10KTL-M1.pdf) |
+| Growatt MOD 10KTL3-X | 1100 V | 140–1000 V | 2 | 13 A / 16 A | 1 | 10 kW | [MOD10~15KTL3-X(AU)](https://au.growatt.com/upload/file/20221115/007b7fe49d86c80457d680eed6bac11a.pdf) |
+| Huawei SUN2000-330KTL-H1 | 1500 V | 500–1500 V | 6 | 65 A / 115 A | 4/5/5/4/5/5 (calculăm cu 4) | 300 kW | [Brochure V202502](https://solar.huawei.com/dam/asset/view/e8eb12ab0f6b436e81df5627041ef206.pdf) |
+| Sungrow SG350HX | 1500 V | 500–1500 V | 12 | 40 A / 60 A | 2 | 320 kVA la 40 °C | [Version 20](https://info-support.sungrowpower.com/application/pdf/2023/12/29/DS_20231208_SG350HX_Datasheet_V20_EN.pdf) |
+| SMA Sunny Highpower PEAK3 SHP 150-20 | 1500 V | 880–1450 V | 1 | 180 A / 325 A | prin cutii de joncțiune | 150 kW | [SHP-20-DS-en-22](https://files.sma.de/downloads/SHP-20-DS-en-22.pdf) |
+
+Lăsate deoparte (mai bine mai puține modele, dar corecte):
+
+- **LONGi Hi-MO 6 / Hi-MO 7** și **JA Solar DeepBlue**: am găsit fișele doar pe site-uri de revânzători, nu la producător.
+- **Jinko Tiger Neo 440 W (rezidențial)**: fișa oficială nu s-a deschis (404 / timeout).
+- **SMA Sunny Tripower 10.0** și **Fronius Symo 10.0-3-M**: au MPPT-uri diferite între ele (intrarea A ia mai mult curent decât B); aplicația socotește toate MPPT-urile la fel, deci ar da un rezultat greșit.
 
 ### 🔌 Cablu
 Verifică un cablu la căderea de tensiune și la scurtcircuit, apoi recomandă cea mai mică secțiune standard (1,5 … 630 mm²) care trece ambele.
@@ -94,9 +140,11 @@ Nu ține cont de nori, degradare, taxe sau profilul real de preț: e pentru ordi
 | --- | --- |
 | `index.html` | pagina |
 | `calc.js` | toate formulele (funcții pure; merg și în browser, și în Node) |
+| `catalog.js` | panourile și invertoarele, cu datele și sursa din fișa tehnică |
 | `app.js` | tab-urile, câmpurile, cardurile cu ✔/✘ și formulele cu cifre |
 | `style.css` | aspectul, gândit întâi pentru telefon |
 | `test/calc.test.mjs` | testele cu valorile de referință |
+| `test/catalog.test.mjs` | catalogul: câmpuri + sursă la fiecare model, același rezultat ca datele scrise de mână |
 
 ## Notă
 

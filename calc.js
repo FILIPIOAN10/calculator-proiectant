@@ -31,11 +31,29 @@
     var nMin = Math.ceil(p.mpptMin / vmpHot);
     var nMaxMppt = Math.floor(p.mpptMax / vmpCold);
     var iCalc = 1.25 * p.isc;
-    var stringsPerMppt = Math.floor(p.imaxMppt / iCalc + 1e-9);
+    var iscMax = p.iscMaxMppt > 0 ? p.iscMaxMppt : 0;
+    var intrari = p.intrariMppt > 0 ? Math.floor(p.intrariMppt) : 0;
+    // Siguranță: dacă știm Isc max al invertorului, suma Isc a stringurilor din MPPT nu trece de el;
+    // altfel (date introduse de mână fără Isc max) folosim regula acoperitoare 1,25 · Isc ≤ I max.
+    var dupaIsc = iscMax ? Math.floor(iscMax / p.isc + 1e-9) : Math.floor(p.imaxMppt / iCalc + 1e-9);
+    var limitaIntrari = intrari || Infinity;
+    // Curent de lucru: peste I max, invertorul taie curentul (pierzi putere), deci nu punem mai multe stringuri
+    // decât încap la Imp; dar un string încape mereu dacă trece de verificarea de siguranță.
+    var dupaImp = Math.max(1, Math.floor(p.imaxMppt / p.imp + 1e-9));
+    var stringsPerMppt = Math.max(0, Math.min(dupaIsc, limitaIntrari, dupaImp));
+    var limitatDe = stringsPerMppt === limitaIntrari ? 'intrari' : (stringsPerMppt === dupaIsc ? 'isc' : 'imp');
+    var iLucruMppt = stringsPerMppt * p.imp;
+    var nHi = Math.min(nMax, nMaxMppt);
     var n = p.n;
+    var nMppt = p.nMppt > 0 ? Math.floor(p.nMppt) : 1;
+    var totalStrings = stringsPerMppt * nMppt;
+    var layout = (p.pmod > 0 && p.pac > 0) ? dcAcLayout(p.pmod, p.pac, nMin, nHi, totalStrings) : null;
     return {
       vocMax: vocMax, nMax: nMax, vmpHot: vmpHot, vmpCold: vmpCold,
-      nMin: nMin, nMaxMppt: nMaxMppt, iCalc: iCalc, stringsPerMppt: stringsPerMppt,
+      nMin: nMin, nMaxMppt: nMaxMppt, nHi: nHi, iCalc: iCalc, stringsPerMppt: stringsPerMppt,
+      dupaIsc: dupaIsc, dupaImp: dupaImp, intrari: intrari, limitatDe: limitatDe,
+      iLucruMppt: iLucruMppt, okImp: stringsPerMppt === 0 || iLucruMppt <= p.imaxMppt + 1e-9,
+      nMppt: nMppt, totalStrings: totalStrings, layout: layout,
       n: n,
       uStringCold: n * vocMax,           // tensiunea maximă a stringului
       uStringHot: n * vmpHot,            // tensiunea de lucru vara
@@ -45,6 +63,33 @@
       okMpptMin: n * vmpHot >= p.mpptMin,
       okMpptMax: n * vmpCold <= p.mpptMax,
       okCurrent: stringsPerMppt >= 1
+    };
+  }
+
+  /**
+   * Câte panouri ia invertorul: caută stringuri × panouri/string (toate stringurile egale),
+   * cu N între nMin și nHi și cel mult totalStrings stringuri, astfel încât
+   * raportul DC/AC = panouri · Pmod / Pac să fie cât mai mare, dar ≤ 1,3.
+   * ok = raportul iese între 1,1 și 1,3.
+   */
+  var DCAC_MIN = 1.1, DCAC_MAX = 1.3;
+  function dcAcLayout(pmod, pac, nMin, nHi, totalStrings) {
+    var best = null;
+    for (var s = 1; s <= totalStrings; s++) {
+      for (var n = nMin; n <= nHi; n++) {
+        var r = s * n * pmod / pac;
+        if (r > DCAC_MAX + 1e-9) break;
+        if (!best || r > best.ratio + 1e-9 || (Math.abs(r - best.ratio) < 1e-9 && n > best.n)) {
+          best = { strings: s, n: n, panouri: s * n, pdc: s * n * pmod, ratio: r };
+        }
+      }
+    }
+    var minPanouri = Math.ceil(DCAC_MIN * pac / pmod - 1e-9);
+    var maxPanouri = Math.floor(DCAC_MAX * pac / pmod + 1e-9);
+    return {
+      best: best, minPanouri: minPanouri, maxPanouri: maxPanouri,
+      maxHardware: totalStrings * Math.max(0, nHi),
+      ok: !!best && Math.round(best.ratio * 100) / 100 >= DCAC_MIN - 1e-9   // comparăm ce se vede: 2 zecimale
     };
   }
 
@@ -154,6 +199,7 @@
   var Calc = {
     SQRT3: SQRT3, SECTIUNI: SECTIUNI, ACB: ACB, ICU: ICU, HH: HH, GAMMA: GAMMA, K: K,
     RTE: RTE, ZI_ORE: ZI_ORE,
+    DCAC_MIN: DCAC_MIN, DCAC_MAX: DCAC_MAX, dcAcLayout: dcAcLayout,
     nextStandard: nextStandard, stringPV: stringPV, cableCurrent: cableCurrent,
     voltageDrop: voltageDrop, cable: cable, trafo: trafo, bess: bess, pvAt: pvAt, pvBess: pvBess
   };
