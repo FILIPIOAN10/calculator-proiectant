@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.Calc;
-  var STORE = 'calc-proiectant-v2';
+  var STORE = 'calc-proiectant-v3';
 
   /* ---------- formatare (virgulă zecimală, spațiu la mii) ---------- */
   function f(x, d) {
@@ -289,16 +289,7 @@
         }
         return {
           head: head + surse,
-          cards: cards,
-          actions: [{
-            label: '➜ Folosește în tab-ul Cablu (DC)',
-            run: function () {
-              // string PV: cablu solar 6 mm², 50 m; la scurtcircuit curentul vine doar de la celelalte stringuri
-              var iscA = r.iCalc * Math.max(1, r.stringsPerMppt);
-              setValues('cablu', { sursa: 'I', sistem: 'DC', i: v.imp, u: Math.round(r.uStringStc), l: 50, s: 6, iscKa: Math.round(iscA) / 1000, t: 1 });
-              go('cablu', 'Am pus în Cablu: DC, I = ' + f(v.imp) + ' A (Imp), U = ' + f(r.uStringStc, 0) + ' V (' + v.n + ' × Vmp), cablu solar 6 mm², 50 m. Schimbă lungimea cu a ta.');
-            }
-          }]
+          cards: cards
         };
       }
     },
@@ -390,17 +381,7 @@
             'Un scurtcircuit de ' + f(r.iscKa, 1) + ' kA pe JT apare pe MT de ' + ori(raport) + ' mai mic: pentru reglajul protecțiilor de MT.',
             'I pe MT = Isc / (U MT / U JT) = ' + f(r.isc, 0) + ' / (' + f(v.uMt, 1) + ' / ' + f(v.uJt, 2) + ') = ' + f(r.iscPeMt, 0) + ' A', true)
         ];
-        return {
-          cards: cards,
-          actions: [{
-            label: '➜ Folosește în tab-ul PV + BESS',
-            run: function () {
-              var mw = Math.round(v.kva) / 1000;
-              setValues('pvbess', { atr: mw });
-              go('pvbess', 'Am pus în PV + BESS: limita la rețea = ' + f(mw, Math.round(mw * 1000) % 100 ? 3 : 2) + ' MW (cât duce trafo-ul de ' + f(v.kva, 0) + ' kVA, la cos φ = 1).');
-            }
-          }]
-        };
+        return { cards: cards };
       }
     },
 
@@ -509,14 +490,17 @@
 
   /* ---------- stare + randare ---------- */
   var state = load();
-  // versiunile vechi țineau mereu un număr de panouri pe string; acum, gol = îl alege aplicația
-  if (!state._nAuto) { if (state.string) delete state.string.n; state._nAuto = 1; }
   var TAB_BY_ID = {};
   TABS.forEach(function (t) { TAB_BY_ID[t.id] = t; });
+  // date comune: un câmp cu shared: true se scrie o dată și ajunge în toți pașii
+  var SHARED_DEF = {};
+  TABS.forEach(function (t) {
+    t.fields.forEach(function (fl) { if (fl.shared) SHARED_DEF[fl.id] = fl.def; });
+  });
 
   function defaults(tab) {
     var o = {};
-    tab.fields.forEach(function (fl) { if (fl.id) o[fl.id] = fl.def; });
+    tab.fields.forEach(function (fl) { if (fl.id && !fl.shared) o[fl.id] = fl.def; });
     return o;
   }
   function load() {
@@ -529,6 +513,8 @@
     var v = defaults(tab);
     var s = state[tab.id] || {};
     Object.keys(s).forEach(function (k) { if (k in v) v[k] = s[k]; });
+    var p = state._p || {};
+    Object.keys(SHARED_DEF).forEach(function (k) { v[k] = k in p ? p[k] : SHARED_DEF[k]; });
     return v;
   }
   function parseNum(text) {
@@ -617,8 +603,8 @@
           input.classList.toggle('invalid', bad);
           if (bad) return;
         }
-        state[tab.id] = state[tab.id] || {};
-        state[tab.id][fl.id] = val;
+        if (fl.shared) { state._p = state._p || {}; state._p[fl.id] = val; }
+        else { state[tab.id] = state[tab.id] || {}; state[tab.id][fl.id] = val; }
         // ai schimbat de mână o valoare venită din catalog → selectorul trece pe „Altul”
         if (fl.group) {
           state[tab.id][fl.group] = fl.group === 'loc' ? 'manual' : 'altul';
@@ -634,7 +620,7 @@
           var extra = fl.onSet(val, values(tab));
           if (extra) { setValues(tab.id, extra); return; }
         }
-        render(tab);
+        renderAll();
       });
     });
   }
@@ -642,6 +628,8 @@
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
+
+  function renderAll() { TABS.forEach(render); }
 
   function render(tab) {
     var p = document.getElementById('panel-' + tab.id);
@@ -677,7 +665,7 @@
     }
   }
 
-  /** Pune valori în alt tab (folosit de butoanele „Folosește în tab-ul …”). */
+  /** Pune valori în alt pas (folosit de butonul din calculul pentru locuință). */
   function setValues(tabId, obj) {
     var tab = TAB_BY_ID[tabId];
     state[tabId] = Object.assign({}, values(tab), obj);
@@ -689,7 +677,7 @@
       input.value = input.tagName === 'SELECT' ? obj[k] : (obj[k] == null ? '' : show(obj[k]));
       input.classList.remove('invalid');
     });
-    render(tab);
+    renderAll();
   }
 
   function go(tabId, message) {
