@@ -240,7 +240,7 @@ main { padding: 14px; max-width: 920px; margin: 0 auto; }
 body { font-variant-numeric: tabular-nums; }
 .top .tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; font-size: .75rem; }
 
-.tabs { grid-template-columns: repeat(5, 1fr); }
+.tabs { grid-template-columns: repeat(6, 1fr); }
 .tabs .nr { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; font-size: .75rem; }
 
 .cols { display: block; }
@@ -279,6 +279,25 @@ details.calc[open] summary { margin-bottom: 6px; }
 .rezumat .st.ok { color: var(--ok); }
 .rezumat .st.bad { color: var(--bad); }
 .rezumat .st.partial { color: var(--warn); }
+
+/* ---------- materiale și cost ---------- */
+.deviz td:last-child, .deviz th:last-child { text-align: left; font-size: .8rem; color: var(--muted); }
+.deviz td:nth-child(2), .deviz td:nth-child(3), .deviz td:nth-child(4) { white-space: nowrap; }
+.deviz a, .sources a { color: var(--accent); }
+.deviz .lipsa { color: var(--warn); font-weight: 600; }
+.deviz tfoot td { font-weight: 600; background: var(--accent-soft); }
+.deviz tfoot td:first-child { text-align: right; }
+.sources ul { margin: 4px 0 8px; padding-left: 18px; font-size: .8rem; color: var(--muted); }
+.sources li { margin: 4px 0; overflow-wrap: anywhere; }
+@media (max-width: 719px) {
+  .deviz, .deviz tbody, .deviz tfoot, .deviz tr, .deviz td { display: block; }
+  .deviz thead { display: none; }
+  .deviz tr { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .deviz td { border: 0; padding: 1px 0; text-align: left; white-space: normal; }
+  .deviz tbody td:first-child { font-weight: 600; }
+  .deviz tfoot td:empty { display: none; }
+  .deviz tfoot td:first-child { text-align: left; }
+}
 
 @media print {
   .tabs, .foot, .intro, .cols > .box, .actions, .toast, details.calc { display: none !important; }
