@@ -32,10 +32,10 @@
       list.forEach(function (x) {
         if (x.tip !== tip) return;
         var putere = x.pmax ? x.pmax + ' W' : f(x.pac / 1000, x.pac % 1000 ? 1 : 0) + ' kW';
-        rez.push([x.id, (tip === 'parc' ? '🏭 ' : '🏠 ') + putere + ' · ' + x.nume.replace(/\s*\([^)]*\)\s*$/, '')]);
+        rez.push([x.id, (tip === 'parc' ? 'Parc · ' : 'Casă · ') + putere + ' · ' + x.nume.replace(/\s*\([^)]*\)\s*$/, '')]);
       });
     });
-    rez.push(['altul', '✏️ Altul (introduc eu datele)']);
+    rez.push(['altul', 'Altul (introduc eu datele)']);
     return rez;
   }
   /** „Fișa X — https://…” → text + link. */
@@ -70,114 +70,65 @@
   /* ---------- definiția tab-urilor ---------- */
   var TABS = [
     {
-      id: 'casa', icon: '🏠', name: 'Casa mea',
-      intro: 'Pentru o casă: scrii cât curent consumi și unde e casa, iar aplicația îți spune câte panouri îți trebuie, ce invertor, câte panouri pui pe un string și cât costă cam tot sistemul.',
+      id: 'proiect', nr: 1, name: 'Date proiect',
+      intro: 'Datele de bază ale parcului. Le scrii o singură dată: ceilalți pași le folosesc.',
       fields: [
-        { heading: '1. Consumul tău' },
-        { id: 'consumLuna', label: 'Cât consumi pe lună (scrie pe factură, în kWh)', unit: 'kWh', def: 300, wide: true },
-        { heading: '2. Casa' },
-        { id: 'oras', label: 'Orașul (cel mai apropiat)', kind: 'select', def: 'bucuresti',
-          options: K.LOCURI.map(function (l) { return [l.id, l.nume + ' (' + l.kwhKwp + ' kWh pe an la 1 kWp)']; }) },
-        { id: 'orientare', label: 'Încotro stă acoperișul', kind: 'select', def: 'sud',
-          options: K.ORIENTARI.map(function (o) { return [o.id, o.nume]; }) },
-        { heading: '3. Panoul' },
-        { id: 'panou', label: 'Panou', kind: 'select', wide: true, def: 'trina-450neg9r28',
-          options: optiuni(K.PANOURI).filter(function (o) { return o[0] !== 'altul'; }) },
-        { id: 'pretMin', label: 'Preț minim pe kWp', unit: 'lei', def: K.PRET.min, fold: 'Prețul (lei pe kWp instalat — îl poți schimba cu oferta ta)' },
-        { id: 'pretMax', label: 'Preț maxim pe kWp', unit: 'lei', def: K.PRET.max, fold: 'Prețul (lei pe kWp instalat — îl poți schimba cu oferta ta)' }
+        { heading: '1. Parcul și rețeaua' },
+        { id: 'pvMw', label: 'PV: putere AC maximă', unit: 'MW', def: 6.5, shared: true },
+        { id: 'atrMw', label: 'Limita din aviz (ATR) la PCC', unit: 'MW', def: 5, shared: true },
+        { heading: '2. Transformarea' },
+        { id: 'uMt', label: 'Tensiune MT', unit: 'kV', def: 20, shared: true },
+        { id: 'uJt', label: 'Tensiune JT', unit: 'kV', def: 0.8, shared: true },
+        { id: 'kva', label: 'Putere pe transformator', unit: 'kVA', def: 2500, shared: true },
+        { id: 'nTrafo', label: 'Număr de transformatoare', unit: 'buc', def: 3, shared: true, intreg: true },
+        { id: 'uk', label: 'Tensiune de scurtcircuit uk', unit: '%', def: 6, shared: true, max: 20 }
       ],
       compute: function (v) {
-        var loc = K.loc(v.oras), ori_ = K.orientare(v.orientare), pan = K.panou(v.panou);
-        var invList = K.INVERTOARE.filter(function (i) { return i.tip === 'rezidential'; })
-          .map(function (i) { return Object.assign({ id: i.id }, K.invertorInputs(i)); });
-        if (!(v.consumLuna > 0)) throw new Error('scrie un consum mai mare ca 0');
-        var x = C.casa({ consumLuna: v.consumLuna, kwhKwp: loc.kwhKwp, factor: ori_.factor, panou: K.panouInputs(pan),
-          invertoare: invList, tmin: loc.tmin, tmax: 70, pretMin: v.pretMin, pretMax: v.pretMax });
-        var a = x.alegere;
-        var panScurt = pan.nume.replace(/\s*\([^)]*\)\s*$/, '');
-        function lei(n) { return f(Math.round(n / 100) * 100, 0); }
-
-        var head;
-        if (!a) {
-          head = '<div class="hero bad"><div class="big">✘ Panoul ăsta nu merge cu invertoarele de casă din listă</div><p>Alege alt panou (de exemplu Trina 450 W).</p></div>';
-          return { head: head, cards: [] };
-        }
-        var inv = K.invertor(a.inv.id);
-        var bun = !a.mic && !a.peste && a.r.okImp;
-        head = '<div class="hero ' + (bun ? 'ok' : 'bad') + '">' +
-          '<div class="big">Îți trebuie <b>' + a.total + '</b> panouri de ' + pan.pmax + ' W (' + f(a.kwp, 2) + ' kWp)</div>' +
-          '<p class="rec">👉 Le legi pe <b>' + a.s + (a.s === 1 ? ' string' : ' stringuri') + ' × ' + a.n + ' panouri</b>' +
-            (a.s > 1 && a.s <= a.inv.nMppt ? ' (câte un string pe fiecare MPPT)' : '') + ', la un invertor <b>' + esc(inv.nume.replace(/\s*\([^)]*\)\s*$/, '')) + '</b> de ' + f(inv.pac / 1000, 0) + ' kW.</p>' +
-          '<p>Pe un string pot sta între ' + a.r.nMin + ' și ' + a.r.nHi + ' panouri de felul ăsta, deci ' + a.n + ' e în regulă.</p>' +
-          '<p>Produc ≈ <b>' + f(x.productieAn, 0) + ' kWh pe an</b>, adică ' + f(x.acoperire * 100, 0) + ' % din consumul tău (' + f(x.consumAn, 0) + ' kWh pe an).</p>' +
-          '<p class="rec">💰 Preț estimativ: <b>' + lei(x.pretMin) + ' – ' + lei(x.pretMax) + ' lei</b> (panouri, invertor, structură, montaj; fără baterie).</p>';
-        if (!a.r.okImp) head += '<p class="warn">✘ Curentul panoului (Imp ' + f(pan.imp, 2) + ' A) e peste ce ia invertorul pe un MPPT (' + f(a.inv.imaxMppt, 0) + ' A): pierzi din putere la soare plin. Alege un panou cu Imp mai mic (de exemplu Trina 450 W, 10,09 A).</p>';
-        if (a.mic) head += '<p class="warn">✘ Nici cel mai mare invertor din listă nu ia toate cele ' + x.panouriNecesare + ' panouri: ar trebui un invertor mai mare sau două invertoare.</p>';
-        if (a.peste) head += '<p class="warn">✘ Panourile sunt prea multe pentru invertorul ăsta (DC/AC ' + f(a.ratio, 2) + ', peste 1,3): ar trebui un invertor mai mare sau două.</p>';
-        if (!a.mic && a.ratio < 0.8) head += '<p class="small">ℹ️ Invertorul de ' + f(inv.pac / 1000, 0) + ' kW e mare pentru ' + f(a.kwp, 2) + ' kWp (DC/AC ' + f(a.ratio, 2) + '). Merge, și poți adăuga panouri mai târziu; un invertor mai mic ar fi mai ieftin, dar încă nu e în listă.</p>';
-        if (a.total > x.panouriNecesare) head += '<p class="small">ℹ️ Din calcul ieșeau ' + x.panouriNecesare + ' panouri; am rotunjit la ' + a.total + ' ca stringurile să fie egale sau să ajungă la minimul de pe string.</p>';
-        head += '</div>';
-
-        var surse = '<div class="sources">' +
-          '<p>☀️ Producția — ' + sursaHtml(K.PVGIS) + '</p>' +
-          '<p>💰 Prețul — ' + sursaHtml(K.PRET.sursa) + ' Ofertele reale diferă: cere 2–3 oferte și pune prețul lor mai sus.</p>' +
-          '<p>📄 Panou — ' + sursaHtml(pan.sursa) + '</p>' +
-          '<p>📄 Invertor — ' + sursaHtml(inv.sursa) + '</p>' +
-          '<p>⚠️ E o predimensionare: umbrele, suprafața acoperișului și avizul de racordare le verifici separat.</p></div>';
-
+        var surplus = v.pvMw - v.atrMw;
+        var total = v.nTrafo * v.kva;
+        var head = surplus > 0
+          ? '<div class="hero partial"><div class="big">Parcul poate produce cu <b>' + f(surplus, 2) + ' MW</b> peste limita din aviz</div>' +
+            '<p>La prânz, în zilele senine, energia peste ' + f(v.atrMw, 2) + ' MW se taie. Pașii 4 și 5 arată cât recuperează o baterie.</p></div>'
+          : '<div class="hero ok"><div class="big">Parcul rămâne sub limita din aviz</div><p>Puterea PV nu trece de ' + f(v.atrMw, 2) + ' MW: nu se taie energie.</p></div>';
         var cards = [
-          card(true, 'Consumul pe an', f(x.consumAn, 0) + ' kWh', 'Cât consumă casa într-un an.', f(v.consumLuna, 0) + ' kWh × 12 luni = ' + f(x.consumAn, 0) + ' kWh'),
-          card(true, 'Cât produce 1 kWp la tine', f(x.prodKwp, 0) + ' kWh/an', 'Din PVGIS pentru ' + loc.nume + ', corectat după cum stă acoperișul (' + ori_.nume.toLowerCase() + ').',
-            f(loc.kwhKwp, 0) + ' kWh × ' + f(ori_.factor, 2) + ' = ' + f(x.prodKwp, 0) + ' kWh pe an la 1 kWp'),
-          card(true, 'Puterea de care ai nevoie', f(x.kwpNecesar, 2) + ' kWp', 'Cât trebuie să instalezi ca să produci într-un an cât consumi.',
-            f(x.consumAn, 0) + ' ÷ ' + f(x.prodKwp, 0) + ' = ' + f(x.kwpNecesar, 2) + ' kWp'),
-          card(true, 'Câte panouri', a.total + ' buc', 'Împărțim puterea la puterea unui panou și rotunjim în sus.',
-            f(x.kwpNecesar * 1000, 0) + ' W ÷ ' + pan.pmax + ' W = ' + f(x.kwpNecesar * 1000 / pan.pmax, 2) + ' → ' + x.panouriNecesare + ' panouri' +
-            (a.total !== x.panouriNecesare ? '\nrotunjit pentru stringuri: ' + a.s + ' × ' + a.n + ' = ' + a.total : '')),
-          card(a.n >= a.r.nMin && a.n <= a.r.nHi, 'Panouri pe un string', a.n + ' buc', 'Iarna stringul nu trece de ' + f(a.inv.umax, 0) + ' V, vara nu coboară sub MPPT minim (' + f(a.inv.mpptMin, 0) + ' V).',
-            'minim ' + a.r.nMin + ' (vara, ' + a.r.nMin + ' × ' + f(a.r.vmpHot, 2) + ' V ≥ ' + f(a.inv.mpptMin, 0) + ' V)\nmaxim ' + a.r.nHi + ' (iarna la ' + f(loc.tmin, 0) + ' °C, Voc ' + f(a.r.vocMax, 2) + ' V)\nales: ' + a.n + ' → iarna ' + a.n + ' × ' + f(a.r.vocMax, 2) + ' = ' + f(a.n * a.r.vocMax, 0) + ' V ≤ ' + f(a.inv.umax, 0) + ' V'),
-          card(!a.mic && !a.peste, 'Invertorul', f(inv.pac / 1000, 0) + ' kW', 'Cel mai mic invertor din listă care ia toate panourile, cu DC/AC până la 1,3.',
-            'DC/AC = ' + f(a.kwp * 1000, 0) + ' W ÷ ' + f(a.inv.pac, 0) + ' W = ' + f(a.ratio, 2) + '\nstringuri: ' + a.s + ' din maxim ' + a.r.totalStrings),
-          card(true, 'Prețul estimativ', lei(x.pretMin) + '–' + lei(x.pretMax) + ' lei', 'Preț pe kWp instalat × puterea sistemului. Fără baterie.',
-            f(a.kwp, 2) + ' kWp × ' + f(v.pretMin, 0) + '…' + f(v.pretMax, 0) + ' lei = ' + f(x.pretMin, 0) + '…' + f(x.pretMax, 0) + ' lei', true)
+          card(surplus > 0 ? 'partial' : true, 'Surplus de putere la vârf', f(surplus, 2) + ' MW',
+            surplus > 0 ? 'La vârf, parcul produce mai mult decât are voie să dea în rețea.' : 'Parcul nu trece de limita din aviz.',
+            'PV − ATR = ' + f(v.pvMw, 2) + ' − ' + f(v.atrMw, 2) + ' = ' + f(surplus, 2) + ' MW'),
+          card(total < v.pvMw * 1000 ? false : 'partial', 'Putere instalată în transformatoare', f(total, 0) + ' kVA',
+            total < v.pvMw * 1000 ? 'Transformatoarele nu duc puterea PV: mărește puterea sau numărul lor.'
+              : 'Acoperă puterea PV la cos φ = 1. Puterea reactivă cerută de operator și încărcarea BESS se verifică separat.',
+            f(v.nTrafo, 0) + ' × ' + f(v.kva, 0) + ' = ' + f(total, 0) + ' kVA ' + (total < v.pvMw * 1000 ? '<' : '≥') + ' ' + f(v.pvMw * 1000, 0) + ' kW'),
+          card(true, 'Limita din aviz și transformatorul', f(v.atrMw, 2) + ' MW',
+            'Limita ATR vine din avizul operatorului. Puterea transformatoarelor nu o schimbă.',
+            'ATR = ' + f(v.atrMw, 2) + ' MW (din aviz)', true)
         ];
-        return {
-          head: head + surse, cards: cards,
-          actions: [{
-            label: '➜ Vezi detaliile stringului în String PV',
-            run: function () {
-              setValues('string', Object.assign({ panou: pan.id, invertor: inv.id, loc: loc.tmin === -25 ? 'munte' : 'campie', tmin: loc.tmin, n: a.n },
-                K.panouInputs(pan), K.invertorInputs(inv)));
-              go('string', 'Am pus în String PV: ' + panScurt + ', ' + inv.nume + ', ' + a.n + ' panouri pe string.');
-            }
-          }]
-        };
+        return { head: head, cards: cards };
       }
     },
 
     {
-      id: 'string', icon: '☀️', name: 'String PV',
+      id: 'string', nr: 2, name: 'Configurație PV',
       intro: 'Alegi panoul și invertorul, iar aplicația îți spune câte panouri pui în serie pe un string și câte ia invertorul în total. Iarna tensiunea crește (rece), vara scade (cald): stringul trebuie să încapă în invertor în ambele cazuri.',
       fields: [
         { heading: '1. Panoul' },
-        { id: 'panou', label: 'Panou', kind: 'select', wide: true, def: 'trina-450neg9r28', options: optiuni(K.PANOURI), onSet: alegePanou },
-        { id: 'pmod', label: 'Putere panou (Pmax)', unit: 'W', def: 450, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
-        { id: 'voc', label: 'Voc panou (STC)', unit: 'V', def: 52.9, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
-        { id: 'vmp', label: 'Vmp panou (STC)', unit: 'V', def: 44.6, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
-        { id: 'isc', label: 'Isc panou', unit: 'A', def: 10.74, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
-        { id: 'imp', label: 'Imp panou', unit: 'A', def: 10.09, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
-        { id: 'betaVoc', label: 'Coef. temperatură Voc', unit: '%/°C', def: -0.24, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
-        { id: 'betaVmp', label: 'Coef. temperatură Vmp', unit: '%/°C', def: -0.29, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
+        { id: 'panou', label: 'Panou', kind: 'select', wide: true, def: 'jinko-610n-78hl4-bdv', options: optiuni(K.PANOURI), onSet: alegePanou },
+        { id: 'pmod', label: 'Putere panou (Pmax)', unit: 'W', def: 610, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
+        { id: 'voc', label: 'Voc panou (STC)', unit: 'V', def: 55.31, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
+        { id: 'vmp', label: 'Vmp panou (STC)', unit: 'V', def: 45.6, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
+        { id: 'isc', label: 'Isc panou', unit: 'A', def: 14.03, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
+        { id: 'imp', label: 'Imp panou', unit: 'A', def: 13.38, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
+        { id: 'betaVoc', label: 'Coef. temperatură Voc', unit: '%/°C', def: -0.25, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
+        { id: 'betaVmp', label: 'Coef. temperatură Vmp', unit: '%/°C', def: -0.30, group: 'panou', fold: 'Datele panoului (din fișă — le poți schimba)' },
         { heading: '2. Invertorul' },
-        { id: 'invertor', label: 'Invertor', kind: 'select', wide: true, def: 'huawei-10ktl-m1', options: optiuni(K.INVERTOARE), onSet: alegeInvertor },
-        { id: 'umax', label: 'Tensiune DC maximă', unit: 'V', def: 1100, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
-        { id: 'mpptMin', label: 'MPPT minim', unit: 'V', def: 140, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
-        { id: 'mpptMax', label: 'MPPT maxim', unit: 'V', def: 980, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
-        { id: 'nMppt', label: 'Câte MPPT are', unit: 'buc', def: 2, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
-        { id: 'imaxMppt', label: 'Curent maxim pe un MPPT', unit: 'A', def: 11, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
-        { id: 'iscMaxMppt', label: 'Isc maxim pe un MPPT (0 = nu știu)', unit: 'A', def: 15, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
-        { id: 'intrariMppt', label: 'Intrări pe un MPPT (0 = fără limită)', unit: 'buc', def: 1, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
-        { id: 'pac', label: 'Putere AC invertor', unit: 'W', def: 10000, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
+        { id: 'invertor', label: 'Invertor', kind: 'select', wide: true, def: 'huawei-330ktl-h1', options: optiuni(K.INVERTOARE), onSet: alegeInvertor },
+        { id: 'umax', label: 'Tensiune DC maximă', unit: 'V', def: 1500, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
+        { id: 'mpptMin', label: 'MPPT minim', unit: 'V', def: 500, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
+        { id: 'mpptMax', label: 'MPPT maxim', unit: 'V', def: 1500, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
+        { id: 'nMppt', label: 'Câte MPPT are', unit: 'buc', def: 6, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
+        { id: 'imaxMppt', label: 'Curent maxim pe un MPPT', unit: 'A', def: 65, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
+        { id: 'iscMaxMppt', label: 'Isc maxim pe un MPPT (0 = nu știu)', unit: 'A', def: 115, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
+        { id: 'intrariMppt', label: 'Intrări pe un MPPT (0 = fără limită)', unit: 'buc', def: 4, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
+        { id: 'pac', label: 'Putere AC invertor', unit: 'W', def: 300000, group: 'invertor', fold: 'Datele invertorului (din fișă — le poți schimba)' },
         { heading: '3. Locul' },
         { id: 'loc', label: 'Unde e parcul', kind: 'select', wide: true, def: 'campie',
           options: [['campie', 'România, câmpie / deal (−20 °C)'], ['munte', 'România, munte (−25 °C)'], ['manual', 'Scriu eu temperatura']], onSet: alegeLoc },
@@ -206,7 +157,7 @@
           } else {
             head += '<p>✘ Dar nici un string nu încape pe un MPPT: curentul panoului e prea mare pentru invertor.</p>';
           }
-          head += '<p class="rec">👉 ' + (auto
+          head += '<p class="rec">' + (auto
             ? 'Recomandat: <b>' + v.n + ' panouri pe un string</b>' + (best ? ' (cu ele invertorul e folosit cel mai bine, vezi mai jos).' : '.') + ' Cardurile de mai jos verifică stringul ăsta.'
             : 'Ai ales <b>' + v.n + ' panouri pe un string</b>; cardurile de mai jos îl verifică. Golește câmpul ca să revii la recomandare.') + '</p>';
           if (best) {
@@ -218,7 +169,7 @@
           head += '<p class="warn">✘ Atenție: ' + r.stringsPerMppt + ' × Imp = ' + f(r.iLucruMppt, 1) + ' A, peste ' + f(v.imaxMppt, 1) + ' A pe MPPT — invertorul taie din curent la soare plin (vezi mai jos).</p>';
         }
         if (potrivit && L && best && !L.ok) {
-          head += '<p class="warn">✘ DC/AC rămâne sub 1,1: invertorul e mai mare decât au nevoie panourile astea.</p>';
+          head += '<p class="small">DC/AC rămâne sub 1,1: invertorul e mai mare decât au nevoie panourile astea.</p>';
         }
         head += '<p class="small">DC/AC = puterea panourilor ÷ puterea invertorului. Se pune de obicei 1,1–1,3: panourile dau rar puterea maximă, așa că puțin mai multe panouri umplu mai bine invertorul.</p></div>';
 
@@ -226,14 +177,14 @@
         var panouCat = K.panou(v.panou), invCat = K.invertor(v.invertor);
         var surse = '';
         if (panouCat) {
-          surse += '<p>📄 Panou — date din fișa tehnică: <b>' + esc(panouCat.nume) + '</b>. ' + sursaHtml(panouCat.sursa) +
+          surse += '<p>Panou — date din fișa tehnică: <b>' + esc(panouCat.nume) + '</b>. ' + sursaHtml(panouCat.sursa) +
             (panouCat.betaVmpDinPmax ? ' Fișa nu dă coeficientul Vmp: folosim coeficientul Pmax (' + f(panouCat.betaVmp, 2) + ' %/°C), o aproximare.' : '') + '</p>';
         }
         if (invCat) {
-          surse += '<p>📄 Invertor — date din fișa tehnică: <b>' + esc(invCat.nume) + '</b>. ' + sursaHtml(invCat.sursa) +
+          surse += '<p>Invertor — date din fișa tehnică: <b>' + esc(invCat.nume) + '</b>. ' + sursaHtml(invCat.sursa) +
             (invCat.nota ? ' ' + esc(invCat.nota) : '') + '</p>';
         }
-        if (surse) surse = '<div class="sources">' + surse + '<p>⚠️ Verifică pe fișa tehnică a modelului exact pe care îl cumperi (variante, versiuni).</p></div>';
+        if (surse) surse = '<div class="sources">' + surse + '<p>Verifică pe fișa tehnică a modelului exact pe care îl cumperi (variante, versiuni).</p></div>';
 
         /* --- cardurile cu ✔/✘ --- */
         var nMaxWhy = r.nMax >= 1 ? 'Cu mai multe, iarna stringul ar trece de ' + f(v.umax, 0) + ' V și ar strica invertorul.' : 'Nici un panou nu încape: verifică tensiunea invertorului.';
@@ -279,13 +230,21 @@
             r.stringsPerMppt + ' × Imp ' + f(v.imp, 2) + ' = ' + f(r.iLucruMppt, 2) + ' A ' + (r.okImp ? '≤' : '>') + ' ' + f(v.imaxMppt, 1) + ' A')
         ];
         if (L) {
-          cards.push(card(L.ok, 'Câte panouri ia invertorul', best ? best.panouri + ' panouri' : '—',
+          cards.push(card(L.ok ? true : (best ? 'partial' : false), 'Câte panouri ia invertorul', best ? best.panouri + ' panouri' : '—',
             !best ? 'Nici o combinație nu încape: verifică stringurile și MPPT-urile.'
               : L.ok ? best.strings + ' × ' + best.n + ' panouri dau DC/AC ' + f(best.ratio, 2) + ': în intervalul obișnuit 1,1–1,3.'
                 : 'Cu ' + r.totalStrings + ' stringuri de maxim ' + r.nHi + ' panouri, DC/AC ajunge doar la ' + f(best.ratio, 2) + ' (sub 1,1): invertorul e mare pentru panourile astea — merge, dar nu e folosit din plin.',
             'ținta: ' + f(C.DCAC_MIN, 1) + '…' + f(C.DCAC_MAX, 1) + ' × ' + f(v.pac, 0) + ' W ÷ ' + f(v.pmod, 0) + ' W = ' + L.minPanouri + '…' + L.maxPanouri + ' panouri' +
               '\ninvertorul primește maxim ' + r.totalStrings + ' stringuri × ' + r.nHi + ' = ' + L.maxHardware + ' panouri' +
               (best ? '\nales: ' + best.strings + ' × ' + best.n + ' = ' + best.panouri + ' × ' + f(v.pmod, 0) + ' W = ' + f(best.pdc, 0) + ' W → DC/AC = ' + f(best.pdc, 0) + ' ÷ ' + f(v.pac, 0) + ' = ' + f(best.ratio, 2) : ''), true));
+        }
+        if (best) {
+          var nInv = C.nrInvertoare(v.pvMw, v.pac);
+          cards.push(card('partial', 'Pentru tot parcul', nInv + ' invertoare',
+            'Parcul de ' + f(v.pvMw, 1) + ' MW are nevoie de ' + nInv + ' invertoare de ' + f(v.pac / 1000, 0) + ' kW, adică ≈ ' + f(nInv * best.panouri, 0) +
+              ' panouri (' + f(nInv * best.pdc / 1e6, 2) + ' MWp).',
+            '⌈' + f(v.pvMw * 1000, 0) + ' kW ÷ ' + f(v.pac / 1000, 0) + ' kW⌉ = ' + nInv +
+              '\npanouri = ' + nInv + ' × ' + best.panouri + ' = ' + f(nInv * best.panouri, 0) + '\nMWp = ' + nInv + ' × ' + f(best.pdc / 1000, 2) + ' kWp = ' + f(nInv * best.pdc / 1e6, 2) + ' MWp', true));
         }
         return {
           head: head + surse,
@@ -295,25 +254,50 @@
     },
 
     {
-      id: 'cablu', icon: '🔌', name: 'Cablu',
-      intro: 'Un cablu bun trece două verificări: (1) la capăt ajunge destulă tensiune (cădere mică); (2) rezistă la scurtcircuit cât timp protecția îl întrerupe.',
+      id: 'retea', nr: 3, name: 'Cabluri și transformator',
+      intro: 'Curenții și scurtcircuitul la transformator, apoi verificarea unui circuit: cădere de tensiune și rezistență la scurtcircuit.',
       fields: [
-        { id: 'sistem', label: 'Sistem', kind: 'select', def: 'AC3', options: [['AC3', 'AC trifazat'], ['DC', 'DC / monofazat']] },
+        { heading: 'Circuitul verificat' },
+        { id: 'sistem', label: 'Sistem', kind: 'select', def: 'AC3', options: [['AC3', 'AC trifazat'], ['DC', 'DC']] },
         { id: 'sursa', label: 'Știu…', kind: 'select', def: 'P', options: [['P', 'puterea (P, U, cos φ)'], ['I', 'curentul direct']] },
-        { id: 'pKw', label: 'Putere', unit: 'kW', def: 100, showIf: function (v) { return v.sursa === 'P'; } },
-        { id: 'i', label: 'Curent', unit: 'A', def: 144, showIf: function (v) { return v.sursa === 'I'; } },
-        { id: 'u', label: 'Tensiune', unit: 'V', def: 400 },
+        { id: 'pKw', label: 'Putere', unit: 'kW', def: 300, showIf: function (v) { return v.sursa === 'P'; } },
+        { id: 'i', label: 'Curent', unit: 'A', def: 217, showIf: function (v) { return v.sursa === 'I'; } },
+        { id: 'u', label: 'Tensiune', unit: 'V', def: 800 },
         { id: 'cos', label: 'cos φ', unit: '', def: 1, showIf: function (v) { return v.sistem === 'AC3'; } },
-        { id: 'l', label: 'Lungime (un sens)', unit: 'm', def: 100 },
-        { id: 'material', label: 'Material', kind: 'select', def: 'Cu', options: [['Cu', 'Cupru (γ 56)'], ['Al', 'Aluminiu (γ 34)']] },
+        { id: 'l', label: 'Lungime (un sens)', unit: 'm', def: 150 },
+        { id: 'material', label: 'Material', kind: 'select', def: 'Al', options: [['Cu', 'Cupru (γ 56)'], ['Al', 'Aluminiu (γ 34)']] },
         { id: 'izolatie', label: 'Izolație', kind: 'select', def: 'XLPE', options: [['XLPE', 'XLPE'], ['PVC', 'PVC']] },
-        { id: 's', label: 'Secțiunea aleasă', unit: 'mm²', def: 95 },
+        { id: 's', label: 'Secțiunea aleasă', unit: 'mm²', def: 185 },
         { id: 'duMaxPct', label: 'Cădere maximă permisă', unit: '%', def: 1.5 },
-        { id: 'iscKa', label: 'Curent de scurtcircuit', unit: 'kA', def: 10 },
-        { id: 't', label: 'Timp de deconectare', unit: 's', def: 0.5 }
+        { id: 'iscKa', label: 'Curent de scurtcircuit', unit: 'kA', def: 30 },
+        { id: 't', label: 'Timp de deconectare', unit: 's', def: 0.2 }
       ],
       compute: function (v) {
-        var r = C.cable(v);
+        var r = C.trafo(v);
+        var raport = v.uMt / v.uJt;
+        var cardsTrafo = [{ sectiune: 'Transformator ' + f(v.kva, 0) + ' kVA, ' + f(v.uMt, 1) + '/' + f(v.uJt, 2) + ' kV' },
+          card(true, 'Curent nominal pe MT', f(r.inMt) + ' A', 'Pe partea de medie tensiune curentul e mic, pentru că tensiunea e mare.',
+            'In = S / (1,732 · U) = ' + f(v.kva, 0) + ' / (1,732 · ' + f(v.uMt, 1) + ') = ' + f(r.inMt) + ' A'),
+          card(true, 'Curent nominal pe JT', f(r.inJt, 0) + ' A', 'Pe joasă tensiune curentul e de ' + ori(raport) + ' mai mare: de aici bare și cabluri groase.',
+            'In = ' + f(v.kva, 0) + ' / (1,732 · ' + f(v.uJt, 2) + ') = ' + f(r.inJt, 0) + ' A'),
+          card(true, 'Scurtcircuit pe bara de JT', '≈ ' + f(r.iscKa, 1) + ' kA', 'Cel mai mare curent la un defect chiar lângă trafo (rețeaua din amonte considerată „infinită”, deci acoperitor).',
+            'Isc = In · 100 / uk = ' + f(r.inJt, 0) + ' · 100 / ' + f(v.uk, 1) + ' = ' + f(r.isc, 0) + ' A ≈ ' + f(r.iscKa, 1) + ' kA'),
+          card(r.acb !== null, 'Întrerupător general JT (ACB)', r.acb === null ? 'peste 4000 A' : r.acb + ' A',
+            r.acb !== null ? 'Prima mărime standard peste ' + f(r.inJt, 0) + ' A.' : 'Curentul trece de 4000 A: împarte pe două trafo-uri sau două bare.',
+            'standard: 630 · 800 · 1000 · 1250 · 1600 · 2000 · 2500 · 3200 · 4000 A → ' + (r.acb || '—') + ' A ≥ ' + f(r.inJt, 0) + ' A'),
+          card(r.icu !== null, 'Puterea de rupere a aparatelor (Icu)', r.icu === null ? 'peste 65 kA' : r.icu + ' kA',
+            r.icu !== null ? 'Aparatele de pe bara de JT trebuie să poată întrerupe ' + f(r.iscKa, 1) + ' kA fără să explodeze.' : 'Scurtcircuitul e peste 65 kA: alege uk mai mare sau împarte bara.',
+            'Icu ≥ Isc: 25 · 36 · 50 · 65 kA → ' + (r.icu || '—') + ' kA ≥ ' + f(r.iscKa, 1) + ' kA'),
+          card('partial', 'Siguranțe HH pe MT', f(r.hhMin, 0) + '…' + f(r.hhMax, 0) + ' A',
+            'Ordin de mărime ' + (r.hhList.length ? '(ex. ' + r.hhList.map(function (x) { return f(x, x % 1 ? 1 : 0); }).join(' / ') + ' A)' : '') + '. Exact: tabelul producătorului siguranțelor, pentru trafo-ul ăsta.',
+            '≈ 1,5…2 × In MT = 1,5…2 × ' + f(r.inMt) + ' = ' + f(r.hhMin, 0) + '…' + f(r.hhMax, 0) + ' A'),
+          card(true, 'Defectul de JT, văzut pe MT', f(r.iscPeMt, 0) + ' A',
+            'Un scurtcircuit de ' + f(r.iscKa, 1) + ' kA pe JT apare pe MT de ' + ori(raport) + ' mai mic: pentru reglajul protecțiilor de MT.',
+            'I pe MT = Isc / (U MT / U JT) = ' + f(r.isc, 0) + ' / (' + f(v.uMt, 1) + ' / ' + f(v.uJt, 2) + ') = ' + f(r.iscPeMt, 0) + ' A', true),
+          { nota: 'Scurtcircuitul estimat: ' + f(r.iscKa, 1) + ' kA. Câmpul «Curent de scurtcircuit» al circuitului îl scrii tu.' }
+        ];
+        // de aici, r = circuitul verificat
+        r = C.cable(v);
         var ac = v.sistem === 'AC3';
         var iForm;
         if (v.sursa === 'P') {
@@ -328,7 +312,7 @@
           : 'ΔU = 2 · L · I / (γ · S)\n= 2 · ' + f(v.l, 0) + ' · ' + f(r.i) + ' / (' + r.gamma + ' · ' + fs(v.s) + ') = ' + f(r.du, 2) + ' V';
         duForm += '\nΔU% = ' + f(r.du, 2) + ' / ' + f(v.u, 0) + ' · 100 = ' + fp(r.duPct) + ' %';
         var rec = r.recomandat;
-        var cards = [
+        var cardsCablu = [
           card(r.i > 0, 'Curentul prin cablu', f(r.i) + ' A', 'Asta e curentul pe care îl duce cablul în funcționare normală.', iForm),
           card(r.okDu, 'Căderea de tensiune', f(r.du, 1) + ' V = ' + fp(r.duPct) + ' %',
             r.okDu ? fp(r.duPct) + ' % ≤ ' + f(v.duMaxPct, 1) + ' %: la capăt ajunge destulă tensiune.' : fp(r.duPct) + ' % > ' + f(v.duMaxPct, 1) + ' %: cablul e prea subțire pentru lungimea asta — mărește secțiunea.',
@@ -336,13 +320,13 @@
           card(r.okTermic, 'Rezistă la scurtcircuit?', 'min ' + f(r.sTermic, 1) + ' mm²',
             r.okTermic ? fs(v.s) + ' mm² ≥ ' + f(r.sTermic, 1) + ' mm²: cablul nu se arde cât protecția îl deconectează.' : fs(v.s) + ' mm² < ' + f(r.sTermic, 1) + ' mm²: la scurtcircuit cablul s-ar încălzi prea tare. Secțiunea standard minimă: ' + fs(r.sTermicStd) + ' mm².',
             'S ≥ Isc · √t / k   (k ' + v.material + '-' + v.izolatie + ' = ' + r.k + ')\n= ' + f(v.iscKa * 1000, 0) + ' A · √' + f(v.t, 2) + ' / ' + r.k + ' = ' + f(r.sTermic, 1) + ' mm² → standard ' + fs(r.sTermicStd) + ' mm²'),
-          card(rec !== null && v.s >= rec, 'Secțiunea recomandată', rec === null ? 'peste 630 mm²' : fs(rec) + ' mm²',
+          card(rec !== null && v.s >= rec ? 'partial' : false, 'Secțiunea recomandată', rec === null ? 'peste 630 mm²' : fs(rec) + ' mm²',
             rec === null ? 'Nicio secțiune până la 630 mm² nu trece: pune cabluri în paralel sau scurtează traseul.'
-              : (v.s >= rec ? 'Cea mai mică secțiune standard care trece ambele verificări. Alegerea ta (' + fs(v.s) + ' mm²) e bună' + (v.s > rec ? ', dar mai mare decât e nevoie.' : '.') : 'Alegerea ta (' + fs(v.s) + ' mm²) e prea mică. Prima secțiune standard care trece ambele verificări e ' + fs(rec) + ' mm².'),
+              : (v.s >= rec ? 'Cea mai mică secțiune standard care trece ambele verificări. Alegerea ta (' + fs(v.s) + ' mm²) e bună' + (v.s > rec ? ', dar mai mare decât e nevoie.' : '.') + ' Verificare parțială: curentul admisibil după pozare nu e inclus.' : 'Alegerea ta (' + fs(v.s) + ' mm²) e prea mică. Prima secțiune standard care trece ambele verificări e ' + fs(rec) + ' mm².'),
             'caut în 1,5 · 2,5 · 4 … 630 mm² prima S cu ΔU% ≤ ' + f(v.duMaxPct, 1) + ' % și S ≥ ' + f(r.sTermic, 1) + ' mm²', true)
         ];
         return {
-          cards: cards,
+          cards: cardsTrafo.concat([{ sectiune: 'Circuitul verificat' }], cardsCablu),
           note: 'Nu e inclusă încălzirea în regim normal (curentul admisibil din tabelul producătorului, după modul de pozare) — se verifică separat.' +
             (ac ? '' : ' La stringuri PV se folosește de obicei cablu solar de 4 sau 6 mm².')
         };
@@ -350,65 +334,33 @@
     },
 
     {
-      id: 'trafo', icon: '🏭', name: 'Post trafo',
-      intro: 'Din puterea trafo-ului afli curenții pe MT și JT, cât de mare e scurtcircuitul pe bara de JT și ce aparate alegi.',
-      fields: [
-        { id: 'kva', label: 'Putere transformator', unit: 'kVA', def: 1000 },
-        { id: 'uMt', label: 'Tensiune MT', unit: 'kV', def: 20 },
-        { id: 'uJt', label: 'Tensiune JT', unit: 'kV', def: 0.4 },
-        { id: 'uk', label: 'Tensiune de scurtcircuit uk', unit: '%', def: 6 }
-      ],
-      compute: function (v) {
-        var r = C.trafo(v);
-        var raport = v.uMt / v.uJt;
-        var cards = [
-          card(true, 'Curent nominal pe MT', f(r.inMt) + ' A', 'Pe partea de medie tensiune curentul e mic, pentru că tensiunea e mare.',
-            'In = S / (1,732 · U) = ' + f(v.kva, 0) + ' / (1,732 · ' + f(v.uMt, 1) + ') = ' + f(r.inMt) + ' A'),
-          card(true, 'Curent nominal pe JT', f(r.inJt, 0) + ' A', 'Pe joasă tensiune curentul e de ' + ori(raport) + ' mai mare: de aici bare și cabluri groase.',
-            'In = ' + f(v.kva, 0) + ' / (1,732 · ' + f(v.uJt, 2) + ') = ' + f(r.inJt, 0) + ' A'),
-          card(true, 'Scurtcircuit pe bara de JT', '≈ ' + f(r.iscKa, 1) + ' kA', 'Cel mai mare curent la un defect chiar lângă trafo (rețeaua din amonte considerată „infinită”, deci acoperitor).',
-            'Isc = In · 100 / uk = ' + f(r.inJt, 0) + ' · 100 / ' + f(v.uk, 1) + ' = ' + f(r.isc, 0) + ' A ≈ ' + f(r.iscKa, 1) + ' kA'),
-          card(r.acb !== null, 'Întrerupător general JT (ACB)', r.acb === null ? 'peste 4000 A' : r.acb + ' A',
-            r.acb !== null ? 'Prima mărime standard peste ' + f(r.inJt, 0) + ' A.' : 'Curentul trece de 4000 A: împarte pe două trafo-uri sau două bare.',
-            'standard: 630 · 800 · 1000 · 1250 · 1600 · 2000 · 2500 · 3200 · 4000 A → ' + (r.acb || '—') + ' A ≥ ' + f(r.inJt, 0) + ' A'),
-          card(r.icu !== null, 'Puterea de rupere a aparatelor (Icu)', r.icu === null ? 'peste 65 kA' : r.icu + ' kA',
-            r.icu !== null ? 'Aparatele de pe bara de JT trebuie să poată întrerupe ' + f(r.iscKa, 1) + ' kA fără să explodeze.' : 'Scurtcircuitul e peste 65 kA: alege uk mai mare sau împarte bara.',
-            'Icu ≥ Isc: 25 · 36 · 50 · 65 kA → ' + (r.icu || '—') + ' kA ≥ ' + f(r.iscKa, 1) + ' kA'),
-          card(true, 'Siguranțe HH pe MT', f(r.hhMin, 0) + '…' + f(r.hhMax, 0) + ' A',
-            'Ordin de mărime ' + (r.hhList.length ? '(ex. ' + r.hhList.map(function (x) { return f(x, x % 1 ? 1 : 0); }).join(' / ') + ' A)' : '') + '. Exact: tabelul producătorului siguranțelor, pentru trafo-ul ăsta.',
-            '≈ 1,5…2 × In MT = 1,5…2 × ' + f(r.inMt) + ' = ' + f(r.hhMin, 0) + '…' + f(r.hhMax, 0) + ' A'),
-          card(true, 'Defectul de JT, văzut pe MT', f(r.iscPeMt, 0) + ' A',
-            'Un scurtcircuit de ' + f(r.iscKa, 1) + ' kA pe JT apare pe MT de ' + ori(raport) + ' mai mic: pentru reglajul protecțiilor de MT.',
-            'I pe MT = Isc / (U MT / U JT) = ' + f(r.isc, 0) + ' / (' + f(v.uMt, 1) + ' / ' + f(v.uJt, 2) + ') = ' + f(r.iscPeMt, 0) + ' A', true)
-        ];
-        return { cards: cards };
-      }
-    },
-
-    {
-      id: 'bess', icon: '🔋', name: 'BESS',
+      id: 'bess', nr: 4, name: 'BESS',
       intro: 'O baterie de „10 MWh” nu dă 10 MWh în rețea: o parte din capacitate nu se folosește (SoC), o parte se pierde la conversie, iar ventilația și climatizarea consumă.',
       fields: [
-        { id: 'mw', label: 'Putere', unit: 'MW', def: 5 },
-        { id: 'mwh', label: 'Capacitate (pe etichetă)', unit: 'MWh', def: 10.032 },
-        { id: 'soc', label: 'Fereastra SoC folosită', unit: '%', def: 95 },
+        { id: 'bessMw', label: 'Putere (0 = fără baterie)', unit: 'MW', def: 5, shared: true, min: 0 },
+        { id: 'bessMwh', label: 'Capacitate pe etichetă (0 = fără baterie)', unit: 'MWh', def: 10.032, shared: true, min: 0 },
+        { id: 'soc', label: 'Fereastra SoC folosită', unit: '%', def: 95, shared: true, max: 100 },
         { id: 'eff', label: 'Randament pe drum (baterie → PCC)', unit: '', def: 0.97 },
         { id: 'auxKw', label: 'Servicii proprii (HVAC etc.)', unit: 'kW', def: 75 },
         { id: 'cicluri', label: 'Cicluri pe zi', unit: '', def: 1 },
         { id: 'cerutMwh', label: 'Energie cerută la PCC (contract)', unit: 'MWh', def: 9 }
       ],
       compute: function (v) {
-        var r = C.bess(v);
+        var r = C.bess({ mw: v.bessMw, mwh: v.bessMwh, soc: v.soc, eff: v.eff, auxKw: v.auxKw, cicluri: v.cicluri, cerutMwh: v.cerutMwh });
+        if (r.faraBess) {
+          return { head: '<div class="hero partial"><div class="big">Proiect fără baterie</div><p>Pune o putere și o capacitate mai mari ca 0 ca să vezi ce dă bateria în rețea.</p></div>', cards: [] };
+        }
+        var ORIENT = ' Orientativ: limita exactă e în fișa și garanția producătorului.';
         var cards = [
-          card(r.ore > 0, 'Cât timp descarcă la putere maximă', f(r.ore, 2) + ' h', 'Baterie „de ' + f(r.ore, 0) + ' ore”: dă ' + f(v.mw, 1) + ' MW atâta timp.',
-            'ore = MWh / MW = ' + f(v.mwh, 3) + ' / ' + f(v.mw, 2) + ' = ' + f(r.ore, 2) + ' h'),
-          card(r.okCRate, 'C-rate', f(r.cRate, 2) + 'C', r.okCRate ? 'Sub 1C: celulele nu sunt forțate, se încălzesc puțin și țin mai mult.' : 'Peste 1C: descărcare foarte rapidă — verifică dacă celulele permit.',
-            'C = MW / MWh = ' + f(v.mw, 2) + ' / ' + f(v.mwh, 3) + ' = ' + f(r.cRate, 2) + 'C'),
+          card(r.ore > 0, 'Cât timp descarcă la putere maximă', f(r.ore, 2) + ' h', 'Baterie „de ' + f(r.ore, 0) + ' ore”: dă ' + f(v.bessMw, 1) + ' MW atâta timp.',
+            'ore = MWh / MW = ' + f(v.bessMwh, 3) + ' / ' + f(v.bessMw, 2) + ' = ' + f(r.ore, 2) + ' h'),
+          card(r.okCRate ? true : 'partial', 'C-rate', f(r.cRate, 2) + 'C', (r.okCRate ? 'Sub 1C: descărcare de cel puțin o oră.' : 'Peste 1C: descărcare foarte rapidă — verifică dacă celulele permit.') + ORIENT,
+            'C = MW / MWh = ' + f(v.bessMw, 2) + ' / ' + f(v.bessMwh, 3) + ' = ' + f(r.cRate, 2) + 'C'),
           card(r.okCerut, 'Energia care ajunge în rețea (PCC)', f(r.ePcc, 2) + ' MWh (' + f(r.pct, 0) + ' %)',
             r.okCerut ? 'Peste cele ' + f(v.cerutMwh, 2) + ' MWh cerute: contractul e respectat.' : 'Sub cele ' + f(v.cerutMwh, 2) + ' MWh cerute: mai adaugă capacitate (sau cere mai puțin în contract).',
-            'E = MWh · SoC · η − aux · ore\n= ' + f(v.mwh, 3) + ' · ' + f(v.soc / 100, 2) + ' · ' + f(v.eff, 2) + ' − ' + f(v.auxKw / 1000, 3) + ' · ' + f(r.ore, 2) + ' = ' + f(r.ePcc, 2) + ' MWh'),
-          card(v.cicluri <= 2, 'Utilizare pe an', f(r.cicluriAn, 0) + ' cicluri · ' + f(r.mwhAn, 0) + ' MWh',
-            v.cicluri <= 2 ? 'Până la 1–2 cicluri/zi intră de obicei în garanția producătorului.' : 'Peste 2 cicluri/zi bateria îmbătrânește repede — verifică garanția.',
+            'E = MWh · SoC · η − aux · ore\n= ' + f(v.bessMwh, 3) + ' · ' + f(v.soc / 100, 2) + ' · ' + f(v.eff, 2) + ' − ' + f(v.auxKw / 1000, 3) + ' · ' + f(r.ore, 2) + ' = ' + f(r.ePcc, 2) + ' MWh'),
+          card(v.cicluri <= 2 ? true : 'partial', 'Utilizare pe an', f(r.cicluriAn, 0) + ' cicluri · ' + f(r.mwhAn, 0) + ' MWh',
+            (v.cicluri <= 2 ? 'Până la 1–2 cicluri/zi intră de obicei în garanția producătorului.' : 'Peste 2 cicluri/zi bateria îmbătrânește repede — verifică garanția.') + ORIENT,
             'cicluri/an = ' + f(v.cicluri, 1) + ' · 365 = ' + f(r.cicluriAn, 0) + '\nMWh/an = ' + f(r.ePcc, 2) + ' · ' + f(r.cicluriAn, 0) + ' = ' + f(r.mwhAn, 0) + ' MWh')
         ];
         return { cards: cards };
@@ -416,39 +368,123 @@
     },
 
     {
-      id: 'pvbess', icon: '💡', name: 'PV + BESS',
+      id: 'pvbess', nr: 5, name: 'Comparație și concluzii',
       intro: 'Parcul PV poate produce la prânz mai mult decât are voie să dea în rețea (puterea din aviz / ATR). Fără baterie, surplusul se „taie”. Cu baterie, îl stochezi și îl vinzi seara, mai scump.',
       fields: [
-        { id: 'pv', label: 'PV: putere AC maximă la prânz', unit: 'MW', def: 6.5 },
-        { id: 'atr', label: 'Limita din aviz (ATR) la PCC', unit: 'MW', def: 5 },
-        { id: 'bessMw', label: 'BESS: putere', unit: 'MW', def: 5 },
-        { id: 'bessMwh', label: 'BESS: capacitate', unit: 'MWh', def: 10.032 },
         { id: 'pretAmiaza', label: 'Preț energie la prânz', unit: 'lei/MWh', def: 250 },
         { id: 'pretSeara', label: 'Preț energie seara', unit: 'lei/MWh', def: 700 },
-        { id: 'zile', label: 'Zile senine pe an (cu tăiere)', unit: 'zile', def: 150 }
+        { id: 'zile', label: 'Zile senine pe an (cu tăiere)', unit: 'zile', def: 150 },
+        { id: 'rte', label: 'Randament dus-întors al bateriei', unit: '', def: 0.87, max: 1 }
       ],
       compute: function (v) {
-        var r = C.pvBess(v);
+        var r = C.pvBess({ pv: v.pvMw, atr: v.atrMw, bessMw: v.bessMw, bessMwh: v.bessMwh, soc: v.soc, rte: v.rte,
+          pretAmiaza: v.pretAmiaza, pretSeara: v.pretSeara, zile: v.zile });
         var limita = r.stocat === 0 ? '' : (r.stocat >= r.utilizabil - 1e-6 ? 'se umple: o oprește capacitatea în MWh' : (r.incarcabil < r.taiat - 1e-6 ? 'nu ține pasul: o oprește puterea în MW' : 'a încăput tot ce se tăia'));
         var cards = [
-          card(true, 'Producția PV într-o zi senină', f(r.prod, 1) + ' MWh', 'Aria de sub curbă: ziua de 12 ore, jumătate de sinusoidă cu vârful ' + f(v.pv, 1) + ' MW.',
-            'E = P · 12 · 2 / π = ' + f(v.pv, 2) + ' · 7,64 = ' + f(r.prod, 1) + ' MWh'),
-          card(r.taiat <= 1e-6, 'Energie tăiată (fără baterie)', f(r.taiat, 2) + ' MWh/zi',
-            r.taiat <= 1e-6 ? 'PV nu trece de limita din aviz: nu se pierde nimic.' : 'Atât produc panourile peste ' + f(v.atr, 2) + ' MW la prânz — fără baterie se pierde (' + f(r.pctTaiat, 1) + ' % din producție).',
+          card(true, 'Producția PV într-o zi senină', f(r.prod, 1) + ' MWh', 'Aria de sub curbă: ziua de 12 ore, jumătate de sinusoidă cu vârful ' + f(v.pvMw, 1) + ' MW.',
+            'E = P · 12 · 2 / π = ' + f(v.pvMw, 2) + ' · 7,64 = ' + f(r.prod, 1) + ' MWh'),
+          card(r.taiat <= 1e-6 ? true : 'partial', 'Energie tăiată (fără baterie)', f(r.taiat, 2) + ' MWh/zi',
+            r.taiat <= 1e-6 ? 'PV nu trece de limita din aviz: nu se pierde nimic.' : 'Atât produc panourile peste ' + f(v.atrMw, 2) + ' MW la prânz — fără baterie se pierde (' + f(r.pctTaiat, 1) + ' % din producție).',
             'tăiat = ∫ max(0, P(t) − ATR) dt  = zona roșie din grafic'),
           card(r.vandut > 0 || r.taiat <= 1e-6, 'Recuperat cu bateria, vândut seara', f(r.vandut, 2) + ' MWh/zi',
             r.taiat <= 1e-6 ? 'Nu e nimic de recuperat; bateria poate face doar arbitraj din rețea.'
               : 'Bateria stochează ' + f(r.stocat, 2) + ' MWh (' + limita + '), iar seara ajung în rețea ' + f(r.pctRecuperat, 0) + ' % din ce se tăia.',
-            'stocat = min(tăiat ' + f(r.taiat, 2) + '; limita MW ' + f(r.incarcabil, 2) + '; ' + f(v.bessMwh, 3) + ' · 0,95 = ' + f(r.utilizabil, 2) + ') = ' + f(r.stocat, 2) + ' MWh\nvândut = ' + f(r.stocat, 2) + ' · RTE 0,87 = ' + f(r.vandut, 2) + ' MWh'),
-          card(r.leiZi > 0 || r.taiat <= 1e-6, 'Bani câștigați în plus', f(r.leiZi, 0) + ' lei/zi · ' + f(r.leiAn, 0) + ' lei/an',
-            r.taiat <= 1e-6 ? 'Fără tăiere nu apare venit în plus din modelul ăsta.' : 'Energie care altfel se pierdea, vândută la prețul de seară. (Chiar și la prețul de prânz ar fi valorat ' + f(r.pierdutFaraBess, 0) + ' lei/zi.)',
+            'stocat = min(tăiat ' + f(r.taiat, 2) + '; limita MW ' + f(r.incarcabil, 2) + '; ' + f(v.bessMwh, 3) + ' · ' + f(v.soc / 100, 2) + ' = ' + f(r.utilizabil, 2) + ') = ' + f(r.stocat, 2) + ' MWh\nvândut = ' + f(r.stocat, 2) + ' · RTE ' + f(v.rte, 2) + ' = ' + f(r.vandut, 2) + ' MWh'),
+          card(r.leiZi > 0 || r.taiat <= 1e-6, 'Venit brut suplimentar estimat', f(r.leiZi, 0) + ' lei/zi · ' + f(r.leiAn, 0) + ' lei/an',
+            r.taiat <= 1e-6 ? 'Fără tăiere nu apare venit în plus din modelul ăsta. Fără costuri, taxe și degradare: nu e profit.' : 'Energie care altfel se pierdea, vândută la prețul de seară. (Chiar și la prețul de prânz ar fi valorat ' + f(r.pierdutFaraBess, 0) + ' lei/zi.) Fără costuri, taxe și degradare: nu e profit.',
             'lei/zi = ' + f(r.vandut, 2) + ' MWh · ' + f(v.pretSeara, 0) + ' lei/MWh = ' + f(r.leiZi, 0) + '\nlei/an = ' + f(r.leiZi, 0) + ' · ' + f(v.zile, 0) + ' zile = ' + f(r.leiAn, 0), true)
         ];
         return {
           cards: cards,
           chart: chartSvg(v, r),
-          note: 'Model simplu, ca să vezi ordinul de mărime: zi senină de 12 h, producție = jumătate de sinusoidă cu vârful dat; ce trece de ATR se taie; bateria ia cât îi permit puterea (MW) și capacitatea (95 % din MWh), iar seara dă înapoi × 0,87 (randament dus-întors). Nu ține cont de nori, de degradare sau de taxe.',
-          answer: '<b>„Cum putem realiza acest proiect mai bine?”</b>Păstrăm același aviz și același punct de conexiune, dar adăugăm o baterie: energia care la prânz s-ar tăia o vindem seara, când prețul e mai mare. Așa crește venitul parcului fără o putere aprobată mai mare și fără o linie nouă.'
+          note: 'Model simplu, ca să vezi ordinul de mărime: zi senină de 12 h, producție = jumătate de sinusoidă cu vârful dat; ce trece de ATR se taie; bateria ia cât îi permit puterea (MW) și capacitatea (' + f(v.soc, 0) + ' % din MWh), iar seara dă înapoi × ' + f(v.rte, 2) + ' (randament dus-întors). Nu ține cont de nori, de degradare sau de taxe. Adăugarea unei baterii poate cere actualizarea avizului de racordare; se confirmă cu operatorul.',
+          answer: r.taiat > 1e-6 ? '<b>Cum putem realiza acest proiect mai bine?</b>Cu o baterie, energia care la prânz s-ar tăia ajunge în rețea seara. În exemplu se recuperează ' + f(r.vandut, 2) + ' MWh pe zi din ' + f(r.taiat, 2) + ' MWh tăiați.' : ''
+        };
+      }
+    },
+
+    {
+      id: 'casa', secundar: true, name: 'Calcul pentru o locuință',
+      intro: 'Pentru o casă: scrii cât curent consumi și unde e casa, iar aplicația îți spune câte panouri îți trebuie, ce invertor, câte panouri pui pe un string și cât costă cam tot sistemul.',
+      fields: [
+        { heading: '1. Consumul tău' },
+        { id: 'consumLuna', label: 'Cât consumi pe lună (scrie pe factură, în kWh)', unit: 'kWh', def: 300, wide: true },
+        { heading: '2. Casa' },
+        { id: 'oras', label: 'Orașul (cel mai apropiat)', kind: 'select', def: 'bucuresti',
+          options: K.LOCURI.map(function (l) { return [l.id, l.nume + ' (' + l.kwhKwp + ' kWh pe an la 1 kWp)']; }) },
+        { id: 'orientare', label: 'Încotro stă acoperișul', kind: 'select', def: 'sud',
+          options: K.ORIENTARI.map(function (o) { return [o.id, o.nume]; }) },
+        { heading: '3. Panoul' },
+        { id: 'panou', label: 'Panou', kind: 'select', wide: true, def: 'trina-450neg9r28',
+          options: optiuni(K.PANOURI).filter(function (o) { return o[0] !== 'altul'; }) },
+        { id: 'pretMin', label: 'Preț minim pe kWp', unit: 'lei', def: K.PRET.min, fold: 'Prețul (lei pe kWp instalat — îl poți schimba cu oferta ta)' },
+        { id: 'pretMax', label: 'Preț maxim pe kWp', unit: 'lei', def: K.PRET.max, fold: 'Prețul (lei pe kWp instalat — îl poți schimba cu oferta ta)' }
+      ],
+      compute: function (v) {
+        var loc = K.loc(v.oras), ori_ = K.orientare(v.orientare), pan = K.panou(v.panou);
+        var invList = K.INVERTOARE.filter(function (i) { return i.tip === 'rezidential'; })
+          .map(function (i) { return Object.assign({ id: i.id }, K.invertorInputs(i)); });
+        if (!(v.consumLuna > 0)) throw new Error('scrie un consum mai mare ca 0');
+        var x = C.casa({ consumLuna: v.consumLuna, kwhKwp: loc.kwhKwp, factor: ori_.factor, panou: K.panouInputs(pan),
+          invertoare: invList, tmin: loc.tmin, tmax: 70, pretMin: v.pretMin, pretMax: v.pretMax });
+        var a = x.alegere;
+        var panScurt = pan.nume.replace(/\s*\([^)]*\)\s*$/, '');
+        function lei(n) { return f(Math.round(n / 100) * 100, 0); }
+
+        var head;
+        if (!a) {
+          head = '<div class="hero bad"><div class="big">✘ Panoul ăsta nu merge cu invertoarele de casă din listă</div><p>Alege alt panou (de exemplu Trina 450 W).</p></div>';
+          return { head: head, cards: [] };
+        }
+        var inv = K.invertor(a.inv.id);
+        var bun = !a.mic && !a.peste && a.r.okImp;
+        head = '<div class="hero ' + (bun ? 'ok' : 'bad') + '">' +
+          '<div class="big">Îți trebuie <b>' + a.total + '</b> panouri de ' + pan.pmax + ' W (' + f(a.kwp, 2) + ' kWp)</div>' +
+          '<p class="rec">Le legi pe <b>' + a.s + (a.s === 1 ? ' string' : ' stringuri') + ' × ' + a.n + ' panouri</b>' +
+            (a.s > 1 && a.s <= a.inv.nMppt ? ' (câte un string pe fiecare MPPT)' : '') + ', la un invertor <b>' + esc(inv.nume.replace(/\s*\([^)]*\)\s*$/, '')) + '</b> de ' + f(inv.pac / 1000, 0) + ' kW.</p>' +
+          '<p>Pe un string pot sta între ' + a.r.nMin + ' și ' + a.r.nHi + ' panouri de felul ăsta, deci ' + a.n + ' e în regulă.</p>' +
+          '<p>Produc ≈ <b>' + f(x.productieAn, 0) + ' kWh pe an</b>, adică ' + f(x.acoperire * 100, 0) + ' % din consumul tău (' + f(x.consumAn, 0) + ' kWh pe an).</p>' +
+          '<p class="rec">Preț estimativ: <b>' + lei(x.pretMin) + ' – ' + lei(x.pretMax) + ' lei</b> (panouri, invertor, structură, montaj; fără baterie).</p>';
+        if (!a.r.okImp) head += '<p class="warn">✘ Curentul panoului (Imp ' + f(pan.imp, 2) + ' A) e peste ce ia invertorul pe un MPPT (' + f(a.inv.imaxMppt, 0) + ' A): pierzi din putere la soare plin. Alege un panou cu Imp mai mic (de exemplu Trina 450 W, 10,09 A).</p>';
+        if (a.mic) head += '<p class="warn">✘ Nici cel mai mare invertor din listă nu ia toate cele ' + x.panouriNecesare + ' panouri: ar trebui un invertor mai mare sau două invertoare.</p>';
+        if (a.peste) head += '<p class="warn">✘ Panourile sunt prea multe pentru invertorul ăsta (DC/AC ' + f(a.ratio, 2) + ', peste 1,3): ar trebui un invertor mai mare sau două.</p>';
+        if (!a.mic && a.ratio < 0.8) head += '<p class="small">Invertorul de ' + f(inv.pac / 1000, 0) + ' kW e mare pentru ' + f(a.kwp, 2) + ' kWp (DC/AC ' + f(a.ratio, 2) + '). Merge, și poți adăuga panouri mai târziu; un invertor mai mic ar fi mai ieftin, dar încă nu e în listă.</p>';
+        if (a.total > x.panouriNecesare) head += '<p class="small">Din calcul ieșeau ' + x.panouriNecesare + ' panouri; am rotunjit la ' + a.total + ' ca stringurile să fie egale sau să ajungă la minimul de pe string.</p>';
+        head += '</div>';
+
+        var surse = '<div class="sources">' +
+          '<p>Producția — ' + sursaHtml(K.PVGIS) + '</p>' +
+          '<p>Prețul — ' + sursaHtml(K.PRET.sursa) + ' Ofertele reale diferă: cere 2–3 oferte și pune prețul lor mai sus.</p>' +
+          '<p>Panou — ' + sursaHtml(pan.sursa) + '</p>' +
+          '<p>Invertor — ' + sursaHtml(inv.sursa) + '</p>' +
+          '<p>E o predimensionare: umbrele, suprafața acoperișului și avizul de racordare le verifici separat.</p></div>';
+
+        var cards = [
+          card(true, 'Consumul pe an', f(x.consumAn, 0) + ' kWh', 'Cât consumă casa într-un an.', f(v.consumLuna, 0) + ' kWh × 12 luni = ' + f(x.consumAn, 0) + ' kWh'),
+          card(true, 'Cât produce 1 kWp la tine', f(x.prodKwp, 0) + ' kWh/an', 'Din PVGIS pentru ' + loc.nume + ', corectat după cum stă acoperișul (' + ori_.nume.toLowerCase() + ').',
+            f(loc.kwhKwp, 0) + ' kWh × ' + f(ori_.factor, 2) + ' = ' + f(x.prodKwp, 0) + ' kWh pe an la 1 kWp'),
+          card(true, 'Puterea de care ai nevoie', f(x.kwpNecesar, 2) + ' kWp', 'Cât trebuie să instalezi ca să produci într-un an cât consumi.',
+            f(x.consumAn, 0) + ' ÷ ' + f(x.prodKwp, 0) + ' = ' + f(x.kwpNecesar, 2) + ' kWp'),
+          card(true, 'Câte panouri', a.total + ' buc', 'Împărțim puterea la puterea unui panou și rotunjim în sus.',
+            f(x.kwpNecesar * 1000, 0) + ' W ÷ ' + pan.pmax + ' W = ' + f(x.kwpNecesar * 1000 / pan.pmax, 2) + ' → ' + x.panouriNecesare + ' panouri' +
+            (a.total !== x.panouriNecesare ? '\nrotunjit pentru stringuri: ' + a.s + ' × ' + a.n + ' = ' + a.total : '')),
+          card(a.n >= a.r.nMin && a.n <= a.r.nHi, 'Panouri pe un string', a.n + ' buc', 'Iarna stringul nu trece de ' + f(a.inv.umax, 0) + ' V, vara nu coboară sub MPPT minim (' + f(a.inv.mpptMin, 0) + ' V).',
+            'minim ' + a.r.nMin + ' (vara, ' + a.r.nMin + ' × ' + f(a.r.vmpHot, 2) + ' V ≥ ' + f(a.inv.mpptMin, 0) + ' V)\nmaxim ' + a.r.nHi + ' (iarna la ' + f(loc.tmin, 0) + ' °C, Voc ' + f(a.r.vocMax, 2) + ' V)\nales: ' + a.n + ' → iarna ' + a.n + ' × ' + f(a.r.vocMax, 2) + ' = ' + f(a.n * a.r.vocMax, 0) + ' V ≤ ' + f(a.inv.umax, 0) + ' V'),
+          card(!a.mic && !a.peste, 'Invertorul', f(inv.pac / 1000, 0) + ' kW', 'Cel mai mic invertor din listă care ia toate panourile, cu DC/AC până la 1,3.',
+            'DC/AC = ' + f(a.kwp * 1000, 0) + ' W ÷ ' + f(a.inv.pac, 0) + ' W = ' + f(a.ratio, 2) + '\nstringuri: ' + a.s + ' din maxim ' + a.r.totalStrings),
+          card(true, 'Prețul estimativ', lei(x.pretMin) + '–' + lei(x.pretMax) + ' lei', 'Preț pe kWp instalat × puterea sistemului. Fără baterie.',
+            f(a.kwp, 2) + ' kWp × ' + f(v.pretMin, 0) + '…' + f(v.pretMax, 0) + ' lei = ' + f(x.pretMin, 0) + '…' + f(x.pretMax, 0) + ' lei', true)
+        ];
+        return {
+          head: head + surse, cards: cards,
+          actions: [{
+            label: 'Vezi detaliile stringului în Configurație PV',
+            run: function () {
+              setValues('string', Object.assign({ panou: pan.id, invertor: inv.id, loc: loc.tmin === -25 ? 'munte' : 'campie', tmin: loc.tmin, n: a.n },
+                K.panouInputs(pan), K.invertorInputs(inv)));
+              go('string', 'Am pus în Configurație PV: ' + panScurt + ', ' + inv.nume + ', ' + a.n + ' panouri pe string.');
+            }
+          }]
         };
       }
     }
@@ -457,16 +493,16 @@
   /* ---------- grafic PV + ATR ---------- */
   function chartSvg(v, r) {
     var W = 340, H = 170, L = 34, R = 8, T = 10, B = 24;
-    var top = Math.max(v.pv, v.atr, 0.1) * 1.15;
+    var top = Math.max(v.pvMw, v.atrMw, 0.1) * 1.15;
     var x = function (t) { return L + t / C.ZI_ORE * (W - L - R); };
     var y = function (p) { return T + (1 - p / top) * (H - T - B); };
     var pts = [];
     for (var i = 0; i <= 96; i++) {
       var t = C.ZI_ORE * i / 96;
-      pts.push(x(t).toFixed(1) + ',' + y(C.pvAt(v.pv, t)).toFixed(1));
+      pts.push(x(t).toFixed(1) + ',' + y(C.pvAt(v.pvMw, t)).toFixed(1));
     }
     var area = x(0) + ',' + y(0) + ' ' + pts.join(' ') + ' ' + x(C.ZI_ORE) + ',' + y(0);
-    var yAtr = y(v.atr);
+    var yAtr = y(v.atrMw);
     var ticks = '';
     for (var h = 0; h <= 12; h += 3) {
       ticks += '<text x="' + x(h) + '" y="' + (H - 8) + '" font-size="10" text-anchor="' + (h === 0 ? 'start' : h === 12 ? 'end' : 'middle') + '" fill="#5b6478">' + (6 + h) + ':00</text>';
@@ -479,8 +515,8 @@
       '<polygon points="' + area + '" fill="#ef4444" clip-path="url(#peste)"/>' +
       '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#d97706" stroke-width="2"/>' +
       '<line x1="' + L + '" y1="' + yAtr + '" x2="' + (W - R) + '" y2="' + yAtr + '" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="6 4"/>' +
-      '<text x="' + (L + 2) + '" y="' + (yAtr - 4) + '" font-size="10" fill="#1d4ed8">ATR ' + f(v.atr, 2) + ' MW</text>' +
-      '<text x="' + (L - 4) + '" y="' + (y(v.pv) + 3) + '" font-size="10" text-anchor="end" fill="#5b6478">' + f(v.pv, 1) + '</text>' +
+      '<text x="' + (L + 2) + '" y="' + (yAtr - 4) + '" font-size="10" fill="#1d4ed8">ATR ' + f(v.atrMw, 2) + ' MW</text>' +
+      '<text x="' + (L - 4) + '" y="' + (y(v.pvMw) + 3) + '" font-size="10" text-anchor="end" fill="#5b6478">' + f(v.pvMw, 1) + '</text>' +
       '<text x="' + (L - 4) + '" y="' + (y(0) + 3) + '" font-size="10" text-anchor="end" fill="#5b6478">0</text>' +
       ticks + '</svg>' +
       '<div class="legend"><span><i class="sw" style="background:#fde68a"></i>intră în rețea</span>' +
@@ -531,23 +567,26 @@
     tabsEl.innerHTML = '';
     panelsEl.innerHTML = '';
     TABS.forEach(function (tab) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('role', 'tab');
-      b.id = 'tab-' + tab.id;
-      b.setAttribute('aria-controls', 'panel-' + tab.id);
-      b.innerHTML = '<span class="ic" aria-hidden="true">' + tab.icon + '</span><span>' + tab.name + '</span>';
-      b.addEventListener('click', function () { go(tab.id); });
-      tabsEl.appendChild(b);
+      if (!tab.secundar) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.id = 'tab-' + tab.id;
+        b.setAttribute('aria-controls', 'panel-' + tab.id);
+        b.innerHTML = '<span class="nr">' + tab.nr + '</span><span>' + tab.name + '</span>';
+        b.addEventListener('click', function () { go(tab.id); });
+        tabsEl.appendChild(b);
+      }
 
       var p = document.createElement('section');
       p.className = 'panel';
       p.id = 'panel-' + tab.id;
       p.setAttribute('role', 'tabpanel');
-      p.setAttribute('aria-labelledby', b.id);
+      if (!tab.secundar) p.setAttribute('aria-labelledby', 'tab-' + tab.id);
+      else p.setAttribute('aria-label', tab.name);
       p.innerHTML = '<p class="intro">' + tab.intro + '</p>' +
-        '<div class="box"><h2>Datele tale</h2><div class="fields"></div></div>' +
-        '<div class="out"></div>';
+        '<div class="cols"><div class="box"><h2>Date</h2><div class="fields"></div></div>' +
+        '<div class="out" aria-live="polite"></div></div>';
       panelsEl.appendChild(p);
       buildFields(tab, p.querySelector('.fields'));
       render(tab);
@@ -647,13 +686,15 @@
     }
     var html = (res.head || '') + (res.chart || '');
     html += '<div class="cards">' + res.cards.map(function (c) {
+      if (c.sectiune) return '<h3 class="sect">' + esc(c.sectiune) + '</h3>';
+      if (c.nota) return '<p class="small sect">' + esc(c.nota) + '</p>';
       return '<div class="card ' + (c.ok ? 'ok' : 'bad') + (c.full ? ' full' : '') + '">' +
         '<div class="head"><span class="title">' + esc(c.title) + '</span><span class="value">' + esc(c.value) + '</span></div>' +
         '<p class="why"><span class="mark">' + (c.ok ? '✔' : '✘') + '</span> ' + esc(c.why) + '</p>' +
         '<div class="formula">' + esc(c.formula) + '</div></div>';
     }).join('') + '</div>';
     if (res.answer) html += '<div class="answer">' + res.answer + '</div>';
-    if (res.note) html += '<p class="note">ℹ️ ' + esc(res.note) + '</p>';
+    if (res.note) html += '<p class="note">' + esc(res.note) + '</p>';
     if (res.actions) html += '<div class="actions">' + res.actions.map(function (a, i) {
       return '<button type="button" class="btn" data-action="' + i + '">' + esc(a.label) + '</button>';
     }).join('') + '</div>';
@@ -683,7 +724,7 @@
   function go(tabId, message) {
     TABS.forEach(function (t) {
       var on = t.id === tabId;
-      document.getElementById('tab-' + t.id).setAttribute('aria-selected', on ? 'true' : 'false');
+      if (!t.secundar) document.getElementById('tab-' + t.id).setAttribute('aria-selected', on ? 'true' : 'false');
       document.getElementById('panel-' + t.id).hidden = !on;
     });
         window.scrollTo(0, 0);
@@ -704,12 +745,14 @@
   document.getElementById('reset').addEventListener('click', function () {
     state = {};
     save();
-    var current = (location.hash || '#casa').slice(1);
+    var current = (location.hash || '#proiect').slice(1);
     buildAll();
-    go(TAB_BY_ID[current] ? current : 'casa', 'Am pus la loc valorile din exemplu.');
+    go(TAB_BY_ID[current] ? current : 'proiect', 'Am pus la loc exemplul.');
   });
+
+  document.getElementById('casa-link').addEventListener('click', function () { go('casa'); });
 
   buildAll();
   var start = (location.hash || '').slice(1);
-  go(TAB_BY_ID[start] ? start : 'casa');
+  go(TAB_BY_ID[start] ? start : 'proiect');
 })();
