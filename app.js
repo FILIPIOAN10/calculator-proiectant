@@ -49,6 +49,52 @@
     if (!m) return 'Sursa: ' + esc(sursa) + '.';
     return 'Sursa: <a href="' + esc(m[2]) + '" target="_blank" rel="noopener">' + esc(m[1]) + '</a>' + (m[3] ? ' ' + esc(m[3]) : '') + '.';
   }
+  /* ---------- prețuri din oferte publice (catalog.js → OFERTE) ---------- */
+  var OFERTA_VECHE_ZILE = 90;
+  function dataRo(iso) { var p = String(iso).split('-'); return p[2] + '.' + p[1] + '.' + p[0]; }
+  function azi() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function bani(x, moneda) { return f(x, Math.abs(x) < 1000 ? 2 : 0) + (moneda === 'EUR' ? ' EUR' : ' lei'); }
+  function scurt(nume) { return String(nume).replace(/\s*\([^)]*\)\s*$/, ''); }
+  /** Prețul unei linii: întâi prețul scris de utilizator (lei, fără TVA), apoi cea mai ieftină ofertă din catalog. */
+  function pretLinie(manual, idCatalog, v) {
+    if (manual > 0) return { pret: manual, moneda: 'RON', sursa: 'Preț propriu' };
+    var a = idCatalog ? C.alegeOferta(K.oferte(idCatalog), v.cotaTva, v.cursEur) : null;
+    if (!a) return { pret: null, moneda: 'RON', sursa: 'Necesită ofertă' };
+    return { pret: a.pret, moneda: a.moneda, oferta: a.oferta, sursa: a.oferta.furnizor };
+  }
+  /** Cum a ieșit prețul pe bucată, cu cifre (pentru „Vezi calculul”). */
+  function formulaPret(p, v) {
+    if (!p.oferta) return p.pret === null ? 'nicio ofertă publică pentru modelul exact și niciun preț scris de tine' : 'preț scris de tine: ' + bani(p.pret, 'RON') + ' pe bucată, fără TVA';
+    var o = p.oferta, t = bani(o.pret, o.moneda) + ' pe ' + o.unitate + ' (' + o.furnizor + ', ' + dataRo(o.verificat) + ')';
+    if (o.bucPeUnitate > 1) t += '\n÷ ' + o.bucPeUnitate + ' buc = ' + bani(o.pret / o.bucPeUnitate, o.moneda) + ' pe bucată';
+    if (o.tva === 'inclus') {
+      var cota = o.cotaTva != null ? o.cotaTva : v.cotaTva;
+      t += '\n÷ ' + f(1 + cota / 100, 2) + ' (TVA ' + f(cota, 0) + ' % scos) = ' + bani(p.pret, p.moneda) + ' pe bucată, fără TVA';
+    } else t += '\nprețul de pe pagină e fără TVA';
+    return t;
+  }
+  /** O ofertă, cu link, dată și condiții. */
+  function ofertaHtml(o, v, folosita) {
+    var p = C.pretBucFaraTva(o, v.cotaTva);
+    var zile = C.zileIntre(o.verificat, azi());
+    return '<a href="' + esc(o.url) + '" target="_blank" rel="noopener">' + esc(o.furnizor) + '</a>: ' +
+      (p === null ? 'preț nefolosit (TVA neprecizat)' : '<b>' + bani(p, o.moneda) + '</b> pe bucată, fără TVA') +
+      (o.bucPeUnitate > 1 ? ' (vândut la ' + esc(o.unitate) + ' de ' + o.bucPeUnitate + ' buc)' : '') +
+      (o.minBuc > 1 ? ' · minim ' + o.minBuc + ' buc' : '') + ' · ' + esc(o.stoc) +
+      ' · verificat la ' + dataRo(o.verificat) + (zile > OFERTA_VECHE_ZILE ? ' — <b>ofertă veche (' + zile + ' zile), reverifică</b>' : '') +
+      (o.nota ? ' · ' + esc(o.nota) : '') + (folosita ? ' — <b>folosită în deviz</b>' : '');
+  }
+  function listaOferte(titlu, cat, p, v) {
+    if (!cat) return '<p>' + titlu + ' — date scrise de tine, fără model din catalog: scrie prețul din oferta ta.</p>';
+    var lista = K.oferte(cat.id);
+    if (!lista.length) return '<p>' + titlu + ' — <b>' + esc(cat.nume) + '</b>: nu am găsit ofertă publică pentru modelul exact. Necesită ofertă de la distribuitor.</p>';
+    return '<p>' + titlu + ' — <b>' + esc(cat.nume) + '</b>, oferte publice:</p><ul>' +
+      lista.map(function (o) { return '<li>' + ofertaHtml(o, v, o === p.oferta) + '</li>'; }).join('') + '</ul>';
+  }
+
   /**
    * Câte panouri pe string alege aplicația singură: cele din combinația cu DC/AC bun,
    * altfel maximul permis. Calculul nu depinde de n, așa că îl punem doar ca să meargă stringPV.
@@ -94,7 +140,7 @@
         var total = v.nTrafo * v.kva;
         var head = surplus > 0
           ? '<div class="hero partial"><div class="big">Parcul poate produce cu <b>' + f(surplus, 2) + ' MW</b> peste limita din aviz</div>' +
-            '<p>La prânz, în zilele senine, energia peste ' + f(v.atrMw, 2) + ' MW se taie. Pașii 4 și 5 arată cât recuperează o baterie.</p></div>'
+            '<p>La prânz, în zilele senine, energia peste ' + f(v.atrMw, 2) + ' MW se taie. Pașii 4 și 6 arată cât recuperează o baterie.</p></div>'
           : '<div class="hero ok"><div class="big">Parcul rămâne sub limita din aviz</div><p>Puterea PV nu trece de ' + f(v.atrMw, 2) + ' MW: nu se taie energie.</p></div>';
         var cards = [
           card(surplus > 0 ? 'partial' : true, 'Surplus de putere la vârf', f(surplus, 2) + ' MW',
@@ -377,7 +423,112 @@
     },
 
     {
-      id: 'pvbess', nr: 5, name: 'Comparație și concluzii',
+      id: 'materiale', nr: 5, name: 'Materiale și cost',
+      intro: 'Cantitățile vin din pașii 1, 2 și 4. Prețurile vin din oferte publice, cu link și data verificării; unde nu există preț public pentru modelul exact, linia rămâne „Necesită ofertă”. Toate prețurile sunt fără TVA.',
+      fields: [
+        { heading: '1. Prețuri proprii (opțional, fără TVA)' },
+        { id: 'pretPanou', label: 'Panou (gol = oferta din catalog)', unit: 'lei/buc', def: null, optional: true, placeholder: 'din catalog' },
+        { id: 'pretInvertor', label: 'Invertor (gol = oferta din catalog)', unit: 'lei/buc', def: null, optional: true, placeholder: 'din catalog' },
+        { id: 'pretTrafo', label: 'Transformator', unit: 'lei/buc', def: null, optional: true, placeholder: 'necesită ofertă' },
+        { id: 'pretBess', label: 'Sistem BESS complet', unit: 'lei', def: null, optional: true, placeholder: 'necesită ofertă' },
+        { heading: '2. Curs și TVA' },
+        { id: 'cursEur', label: 'Curs EUR (gol = nu adun lei cu EUR)', unit: 'lei', def: null, optional: true, placeholder: 'cursul BNR al zilei' },
+        { id: 'cotaTva', label: 'Cota TVA', unit: '%', def: 21, min: 0, max: 50 }
+      ],
+      compute: function (v) {
+        var s = values(TAB_BY_ID.string), best = null;
+        try {
+          if (!(s.n > 0)) s = Object.assign({}, s, { n: nRecomandat(s) });
+          var rs = C.stringPV(s);
+          best = rs.layout && rs.layout.best;
+        } catch (e) { best = null; }
+        if (!best) throw new Error('corectează întâi Configurația PV (pasul 2) — nu există o combinație validă de panouri pe invertor');
+
+        var q = C.cantitatiParc({ pvMw: v.pvMw, pac: s.pac, panouriPeInvertor: best.panouri, pmod: s.pmod,
+          nTrafo: v.nTrafo, bessMw: v.bessMw, bessMwh: v.bessMwh });
+        var panouCat = K.panou(s.panou), invCat = K.invertor(s.invertor);
+        var pp = pretLinie(v.pretPanou, panouCat && panouCat.id, v);
+        var pi = pretLinie(v.pretInvertor, invCat && invCat.id, v);
+        var pt = pretLinie(v.pretTrafo, null, v);
+        var pb = pretLinie(v.pretBess, null, v);
+        var linii = [
+          { nume: 'Panouri ' + (panouCat ? scurt(panouCat.nume) : f(s.pmod, 0) + ' W (date proprii)'), cantitate: q.panouri, unitate: 'buc', p: pp },
+          { nume: 'Invertoare ' + (invCat ? scurt(invCat.nume) : f(s.pac / 1000, 0) + ' kW (date proprii)'), cantitate: q.invertoare, unitate: 'buc', p: pi },
+          { nume: 'Transformatoare ' + f(v.kva, 0) + ' kVA, ' + f(v.uMt, 1) + '/' + f(v.uJt, 2) + ' kV', cantitate: q.transformatoare, unitate: 'buc', p: pt },
+          { nume: 'Sistem BESS complet ' + f(v.bessMw, 1) + ' MW / ' + f(v.bessMwh, 3) + ' MWh', cantitate: q.bess, unitate: 'sistem', p: pb }
+        ].map(function (l) { return Object.assign(l, { pret: l.p.pret, moneda: l.p.moneda }); });
+        var d = C.deviz(linii, { cursEur: v.cursEur, cotaTva: v.cotaTva, kwp: q.kwp });
+
+        /* --- rezultatul mare --- */
+        var parti = [];
+        if (d.totalLei !== null) parti.push(bani(d.totalLei, 'RON'));
+        else { if (d.totalRon > 0) parti.push(bani(d.totalRon, 'RON')); parti.push(bani(d.totalEur, 'EUR')); }
+        var total = parti.join(' + ');
+        var cuPret = d.linii.length - d.lipsa.length;
+        var head = '<div class="hero partial"><div class="big">' +
+          (d.complet ? 'Echipamente principale: ≈ <b>' + total + '</b> fără TVA'
+            : cuPret ? 'Deviz incomplet: <b>' + total + '</b> fără TVA, doar pentru liniile cu preț'
+              : 'Niciun preț încă: toate liniile necesită ofertă') + '</div>';
+        if (d.lipsa.length) head += '<p>Fără preț: ' + esc(d.lipsa.join('; ')) + '. Cere ofertă și scrie prețul în stânga.</p>';
+        if (d.totalLei === null) head += '<p class="warn">Sunt prețuri în lei și în EUR. Scrie cursul EUR ca să le adun.</p>';
+        if (d.leiPeKwp !== null) head += '<p>Cu TVA ' + f(v.cotaTva, 0) + ' %: ' + bani(d.totalCuTva, 'RON') + ' · ' + bani(d.leiPeKwp, 'RON') + ' pe kWp instalat.</p>';
+        head += '<p class="small">Estimare pe baza prețurilor publice verificate la datele indicate. Prețurile și disponibilitatea se pot modifica. Nu reprezintă ofertă comercială.</p></div>';
+
+        /* --- tabelul devizului --- */
+        var tabel = '<table class="compara deviz"><thead><tr><th>Material</th><th>Cantitate</th><th>Preț unitar</th><th>Valoare</th><th>Sursa prețului</th></tr></thead><tbody>' +
+          d.linii.map(function (l) {
+            var sursa = l.p.oferta
+              ? '<a href="' + esc(l.p.oferta.url) + '" target="_blank" rel="noopener">Vezi oferta</a> · ' + esc(l.p.oferta.furnizor) + ' · verificat la ' + dataRo(l.p.oferta.verificat)
+              : esc(l.p.sursa);
+            return '<tr><td>' + esc(l.nume) + '</td><td>' + f(l.cantitate, 0) + ' ' + l.unitate + '</td>' +
+              '<td>' + (l.pret === null ? '—' : bani(l.pret, l.moneda)) + '</td>' +
+              '<td>' + (l.valoare === null ? '<span class="lipsa">Necesită ofertă</span>' : bani(l.valoare, l.moneda)) + '</td>' +
+              '<td>' + sursa + '</td></tr>';
+          }).join('') + '</tbody><tfoot>';
+        if (d.totalLei !== null) {
+          tabel += '<tr><td colspan="3">Total fără TVA' + (d.complet ? '' : ' (doar liniile cu preț)') + '</td><td>' + bani(d.totalLei, 'RON') + '</td><td></td></tr>' +
+            '<tr><td colspan="3">TVA ' + f(v.cotaTva, 0) + ' %</td><td>' + bani(d.tva, 'RON') + '</td><td></td></tr>' +
+            '<tr><td colspan="3">Total cu TVA</td><td>' + bani(d.totalCuTva, 'RON') + '</td><td></td></tr>';
+        } else {
+          tabel += '<tr><td colspan="3">Total în lei, fără TVA</td><td>' + bani(d.totalRon, 'RON') + '</td><td></td></tr>' +
+            '<tr><td colspan="3">Total în EUR, fără TVA</td><td>' + bani(d.totalEur, 'EUR') + '</td><td>neadunat: lipsește cursul</td></tr>';
+        }
+        tabel += '</tfoot></table>';
+
+        /* --- toate ofertele pentru modelele alese --- */
+        var surse = '<div class="sources">' + listaOferte('Panou', panouCat, pp, v) + listaOferte('Invertor', invCat, pi, v) +
+          '<p>Transformatoarele și sistemul BESS nu au preț public: se cer oferte de la producător sau integrator.</p>' +
+          '<p>Prețul public pe bucată nu este prețul de achiziție pentru cantitățile unui parc: la volum se negociază direct cu distribuitorul.</p></div>';
+
+        var cards = [
+          card(true, 'Invertoare în parc', q.invertoare + ' buc', 'Puterea parcului împărțită la puterea unui invertor, rotunjit în sus.',
+            '⌈' + f(v.pvMw * 1000, 0) + ' kW ÷ ' + f(s.pac / 1000, 0) + ' kW⌉ = ' + q.invertoare + ' invertoare'),
+          card(true, 'Panouri în parc', f(q.panouri, 0) + ' buc', 'Câte panouri ia un invertor (pasul 2) × câte invertoare are parcul: ' + f(q.kwp / 1000, 2) + ' MWp.',
+            q.invertoare + ' invertoare × ' + best.panouri + ' panouri = ' + f(q.panouri, 0) + ' buc\n' + f(q.panouri, 0) + ' × ' + f(s.pmod, 0) + ' W = ' + f(q.kwp / 1000, 2) + ' MWp'),
+          card('partial', 'Prețul panoului', pp.pret === null ? 'Necesită ofertă' : bani(pp.pret, pp.moneda) + '/buc',
+            pp.oferta ? 'Cea mai ieftină ofertă publică pentru modelul exact, adusă la preț pe bucată fără TVA.' : (pp.pret === null ? 'Nu inventăm un preț: fără ofertă pentru modelul exact, linia rămâne goală.' : 'Prețul scris de tine înlocuiește oferta din catalog.'),
+            formulaPret(pp, v)),
+          card('partial', 'Prețul invertorului', pi.pret === null ? 'Necesită ofertă' : bani(pi.pret, pi.moneda) + '/buc',
+            pi.oferta ? 'Cea mai ieftină ofertă publică pentru modelul exact, adusă la preț pe bucată fără TVA.' : (pi.pret === null ? 'Nu inventăm un preț: fără ofertă pentru modelul exact, linia rămâne goală.' : 'Prețul scris de tine înlocuiește oferta din catalog.'),
+            formulaPret(pi, v))
+        ];
+        cards.push(card('partial', d.complet ? 'Total echipamente, fără TVA' : 'Total parțial, fără TVA', cuPret ? total : 'Necesită ofertă',
+          d.complet ? 'Toate liniile au preț. Rămâne o estimare, nu o ofertă.' : 'Doar liniile cu preț; liniile fără preț nu sunt puse pe zero.',
+          d.linii.map(function (l) {
+            return l.nume + ': ' + (l.valoare === null ? 'necesită ofertă' : f(l.cantitate, 0) + ' × ' + bani(l.pret, l.moneda) + ' = ' + bani(l.valoare, l.moneda));
+          }).join('\n'), true));
+        if (d.leiPeKwp !== null) {
+          cards.push(card('partial', 'Cost echipamente pe kWp', bani(d.leiPeKwp, 'RON') + '/kWp', 'Doar echipamentele din tabel, fără montaj, structură și cabluri.',
+            bani(d.totalLei, 'RON') + ' ÷ ' + f(q.kwp, 0) + ' kWp = ' + bani(d.leiPeKwp, 'RON') + ' pe kWp', true));
+        }
+        return {
+          head: head, compara: tabel + surse, cards: cards,
+          note: 'Nu sunt incluse: structura de montaj, cablurile, tablourile și protecțiile, celulele de MT, lucrările civile, montajul, transportul, proiectarea și avizele.'
+        };
+      }
+    },
+    {
+      id: 'pvbess', nr: 6, name: 'Comparație și concluzii',
       intro: 'Parcul PV poate produce la prânz mai mult decât are voie să dea în rețea (puterea din aviz / ATR). Fără baterie, surplusul se „taie”. Cu baterie, îl stochezi și îl vinzi seara, mai scump.',
       fields: [
         { id: 'pretAmiaza', label: 'Preț energie la prânz', unit: 'lei/MWh', def: 250, min: 0 },
@@ -512,10 +663,10 @@
     }
   ];
 
-  /* ---------- rezumatul proiectului (pasul 5) ---------- */
+  /* ---------- rezumatul proiectului (pasul 6) ---------- */
   function rezumatHtml() {
     var html = '<div class="rezumat"><h2>Rezumatul proiectului</h2>';
-    ['proiect', 'string', 'retea', 'bess'].forEach(function (id) {
+    ['proiect', 'string', 'retea', 'bess', 'materiale'].forEach(function (id) {
       var tab = TAB_BY_ID[id], res;
       try { res = tab.compute(values(tab)); } catch (e) { res = null; }
       html += '<h3>' + tab.nr + '. ' + esc(tab.name) + '</h3>';
