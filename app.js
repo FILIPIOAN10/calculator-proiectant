@@ -523,14 +523,14 @@
       '<polygon points="' + area + '" fill="#fde68a" opacity=".8"/>' +
       '<polygon points="' + area + '" fill="#ef4444" clip-path="url(#peste)"/>' +
       '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#d97706" stroke-width="2"/>' +
-      '<line x1="' + L + '" y1="' + yAtr + '" x2="' + (W - R) + '" y2="' + yAtr + '" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="6 4"/>' +
-      '<text x="' + (L + 2) + '" y="' + (yAtr - 4) + '" font-size="10" fill="#1d4ed8">ATR ' + f(v.atrMw, 2) + ' MW</text>' +
+      '<line x1="' + L + '" y1="' + yAtr + '" x2="' + (W - R) + '" y2="' + yAtr + '" stroke="#0f5e6e" stroke-width="2" stroke-dasharray="6 4"/>' +
+      '<text x="' + (L + 2) + '" y="' + (yAtr - 4) + '" font-size="10" fill="#0f5e6e">ATR ' + f(v.atrMw, 2) + ' MW</text>' +
       '<text x="' + (L - 4) + '" y="' + (y(v.pvMw) + 3) + '" font-size="10" text-anchor="end" fill="#5b6478">' + f(v.pvMw, 1) + '</text>' +
       '<text x="' + (L - 4) + '" y="' + (y(0) + 3) + '" font-size="10" text-anchor="end" fill="#5b6478">0</text>' +
       ticks + '</svg>' +
       '<div class="legend"><span><i class="sw" style="background:#fde68a"></i>intră în rețea</span>' +
       '<span><i class="sw" style="background:#ef4444"></i>peste aviz (tăiat): ' + f(r.taiat, 2) + ' MWh</span>' +
-      '<span><i class="sw" style="background:#1d4ed8"></i>limita din aviz</span></div></div>';
+      '<span><i class="sw" style="background:#0f5e6e"></i>limita din aviz</span></div></div>';
   }
 
   /* ---------- stare + randare ---------- */
