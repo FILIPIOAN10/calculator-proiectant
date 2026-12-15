@@ -44,29 +44,27 @@
     if (!m) return 'Sursa: ' + esc(sursa) + '.';
     return 'Sursa: <a href="' + esc(m[2]) + '" target="_blank" rel="noopener">' + esc(m[1]) + '</a>' + (m[3] ? ' ' + esc(m[3]) : '') + '.';
   }
-  /** După ce se schimbă panoul, invertorul sau locul: alege singur N din combinația recomandată. */
+  /**
+   * Câte panouri pe string alege aplicația singură: cele din combinația cu DC/AC bun,
+   * altfel maximul permis. Calculul nu depinde de n, așa că îl punem doar ca să meargă stringPV.
+   */
   function nRecomandat(v) {
-    var r = C.stringPV(v);
+    var r = C.stringPV(Object.assign({}, v, { n: 1 }));
     if (r.layout && r.layout.best) return r.layout.best.n;
-    return r.nHi >= r.nMin ? r.nHi : v.n;
+    return Math.max(1, r.nHi >= r.nMin ? r.nHi : r.nMin);
   }
-  function alegePanou(id, v) {
+  // după ce schimbi panoul, invertorul sau locul, numărul tău de panouri se golește: îl alege iar aplicația
+  function alegePanou(id) {
     var p = K.panou(id);
-    if (!p) return null;
-    var nou = Object.assign({}, v, K.panouInputs(p));
-    nou.n = nRecomandat(nou);
-    return Object.assign(K.panouInputs(p), { n: nou.n });
+    return p ? Object.assign(K.panouInputs(p), { n: null }) : { n: null };
   }
-  function alegeInvertor(id, v) {
+  function alegeInvertor(id) {
     var inv = K.invertor(id);
-    if (!inv) return null;
-    var nou = Object.assign({}, v, K.invertorInputs(inv));
-    return Object.assign(K.invertorInputs(inv), { n: nRecomandat(nou) });
+    return inv ? Object.assign(K.invertorInputs(inv), { n: null }) : { n: null };
   }
-  function alegeLoc(id, v) {
+  function alegeLoc(id) {
     var t = { campie: -20, munte: -25 }[id];
-    if (t === undefined) return null;
-    return { tmin: t, n: nRecomandat(Object.assign({}, v, { tmin: t })) };
+    return t === undefined ? { n: null } : { tmin: t, n: null };
   }
 
   /* ---------- definiția tab-urilor ---------- */
@@ -99,10 +97,12 @@
           options: [['campie', 'România, câmpie / deal (−20 °C)'], ['munte', 'România, munte (−25 °C)'], ['manual', 'Scriu eu temperatura']], onSet: alegeLoc },
         { id: 'tmin', label: 'Temperatura minimă iarna', unit: '°C', def: -20, group: 'loc' },
         { id: 'tmax', label: 'Temperatura celulei vara', unit: '°C', def: 70 },
-        { heading: '4. Alegerea ta' },
-        { id: 'n', label: 'Câte panouri pui pe string', unit: 'buc', def: 14, wide: true }
+        { id: 'n', label: 'Câte panouri pui pe string (gol = le alege aplicația)', unit: 'buc', def: null, optional: true, wide: true,
+          placeholder: 'gol = recomandat', fold: 'Vreau să verific alt număr de panouri pe string (opțional)' }
       ],
       compute: function (v) {
+        var auto = !(v.n > 0);
+        if (auto) v = Object.assign({}, v, { n: nRecomandat(v) });
         var r = C.stringPV(v);
         var b = Math.abs(v.betaVoc) / 100, g = Math.abs(v.betaVmp) / 100;
         var L = r.layout, best = L && L.best;
@@ -120,6 +120,9 @@
           } else {
             head += '<p>✘ Dar nici un string nu încape pe un MPPT: curentul panoului e prea mare pentru invertor.</p>';
           }
+          head += '<p class="rec">👉 ' + (auto
+            ? 'Recomandat: <b>' + v.n + ' panouri pe un string</b>' + (best ? ' (cu ele invertorul e folosit cel mai bine, vezi mai jos).' : '.') + ' Cardurile de mai jos verifică stringul ăsta.'
+            : 'Ai ales <b>' + v.n + ' panouri pe un string</b>; cardurile de mai jos îl verifică. Golește câmpul ca să revii la recomandare.') + '</p>';
           if (best) {
             head += '<p>Invertorul ia în total ≈ <b>' + best.panouri + ' panouri</b> = ' + best.strings + (best.strings === 1 ? ' string' : ' stringuri') + ' × ' + best.n +
               ' panouri = ' + f(best.pdc / 1000, 1) + ' kWp pe ' + f(v.pac / 1000, 1) + ' kW AC (DC/AC ' + f(best.ratio, 2) + ').</p>';
@@ -176,7 +179,7 @@
           card(potrivit, 'Minim de panouri pe string', r.nMin + ' buc',
             potrivit ? 'Cu mai puține, vara (cald) tensiunea scade sub MPPT minim și invertorul pierde energie.' : 'Minimul e peste maxim: panoul nu se potrivește cu invertorul ăsta.',
             'Vmp vara = ' + f(v.vmp, 2) + ' · (1 − ' + f(g, 4) + ' · ' + f(v.tmax - 25, 0) + ') = ' + f(r.vmpHot, 2) + ' V\nNmin = ⌈' + f(v.mpptMin, 0) + ' ÷ ' + f(r.vmpHot, 2) + '⌉ = ' + r.nMin),
-          card(r.okUmax, 'Stringul tău de ' + v.n + ' panouri, iarna', f(r.uStringCold, 0) + ' V',
+          card(r.okUmax, (auto ? 'Stringul recomandat de ' : 'Stringul tău de ') + v.n + ' panouri, iarna', f(r.uStringCold, 0) + ' V',
             r.okUmax ? 'Sub ' + f(v.umax, 0) + ' V: invertorul e în siguranță și în cea mai rece zi.' : 'Peste ' + f(v.umax, 0) + ' V: scoate panouri din string (max ' + r.nMax + ').',
             v.n + ' × ' + f(r.vocMax, 2) + ' = ' + f(r.uStringCold, 0) + ' V ' + (r.okUmax ? '≤' : '>') + ' ' + f(v.umax, 0) + ' V'),
           card(r.okMpptMin && r.okMpptMax, 'Tensiunea de lucru (MPPT)', f(r.uStringHot, 0) + '…' + f(r.uStringWinter, 0) + ' V',
@@ -420,6 +423,8 @@
 
   /* ---------- stare + randare ---------- */
   var state = load();
+  // versiunile vechi țineau mereu un număr de panouri pe string; acum, gol = îl alege aplicația
+  if (!state._nAuto) { if (state.string) delete state.string.n; state._nAuto = 1; }
   var TAB_BY_ID = {};
   TABS.forEach(function (t) { TAB_BY_ID[t.id] = t; });
 
@@ -485,7 +490,7 @@
         var d = document.createElement('details');
         d.className = 'fold';
         d.dataset.group = fl.group || '';
-        d.open = !!fl.group && v[fl.group] === 'altul';
+        d.open = fl.group ? v[fl.group] === 'altul' : (fl.optional && v[fl.id] != null);
         d.innerHTML = '<summary>' + esc(fl.fold) + '</summary><div class="fields"></div>';
         el.appendChild(d);
         folds[fl.fold] = d.querySelector('.fields');
@@ -510,7 +515,8 @@
           return '<option value="' + o[0] + '"' + (v[fl.id] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
         }).join('') + '</select>';
       } else {
-        control = '<input id="' + inputId + '" type="text" inputmode="decimal" autocomplete="off" value="' + show(v[fl.id]) + '">';
+        control = '<input id="' + inputId + '" type="text" inputmode="decimal" autocomplete="off" value="' + (v[fl.id] == null ? '' : show(v[fl.id])) + '"' +
+          (fl.placeholder ? ' placeholder="' + esc(fl.placeholder) + '"' : '') + '>';
       }
       wrap.innerHTML = '<label for="' + inputId + '">' + fl.label + '</label><div class="wrap">' + control +
         (fl.unit ? '<span class="unit">' + fl.unit + '</span>' : '') + '</div>';
@@ -518,8 +524,10 @@
       var input = wrap.querySelector('input, select');
       input.addEventListener(fl.kind === 'select' ? 'change' : 'input', function () {
         var val = fl.kind === 'select' ? input.value : parseNum(input.value);
-        if (fl.kind !== 'select') {
-          var bad = !isFinite(val);
+        if (fl.optional && input.value.trim() === '') val = null;   // gol = îl alege aplicația
+        input.classList.remove('invalid');
+        if (fl.kind !== 'select' && val !== null) {
+          var bad = !isFinite(val) || (fl.optional && !(val > 0));
           input.classList.toggle('invalid', bad);
           if (bad) return;
         }
@@ -592,7 +600,7 @@
     Object.keys(obj).forEach(function (k) {
       var input = p.querySelector('#' + tabId + '-' + k);
       if (!input) return;
-      input.value = input.tagName === 'SELECT' ? obj[k] : show(obj[k]);
+      input.value = input.tagName === 'SELECT' ? obj[k] : (obj[k] == null ? '' : show(obj[k]));
       input.classList.remove('invalid');
     });
     render(tab);
