@@ -68,6 +68,10 @@ Panouri:
 | Trina Vertex S+ TSM-450NEG9R.28 | 450 W | 52,9 V | 44,6 V | 10,74 A | 10,09 A | −0,24 | −0,29 | [TSM_APAC_EN_2025_D](https://www-cdn.trinasolar.com/wwwstorage/sites/6/DT-M-0043-APAC-EN-Datasheet_210R_NEG9R.28_440-470-EN_2025_D_web.pdf) |
 | Jinko Tiger Neo JKM610N-78HL4-BDV | 610 W | 55,31 V | 45,6 V | 14,03 A | 13,38 A | −0,25 | −0,30 | [JKM590-610N-78HL4-BDV-F1-EN](https://www.jinkosolar.com/uploads/61a0507f/JKM590-610N-78HL4-BDV-F1-EN.pdf) |
 | Trina Vertex N TSM-NEG19RC.20 640 W | 640 W | 49,3 V | 41,06 V | 16,51 A | 15,6 A | −0,24 | −0,29 | [TSM_EN_2025_D](https://www-cdn.trinasolar.com/wwwstorage/sites/3/DT-M-0045-G-EN-K-Datasheet_Vertex_NEG19RC.20_2025_D.pdf) |
+| LONGi Hi-MO 6 Explorer LR5-54HTH-435M | 435 W | 39,33 V | 33,04 V | 14,22 A | 13,17 A | −0,23 | −0,29 | [pagina oficială, tab Detail Parameters](https://www.longi.com/en/products/modules/hi-mo-6-explorer/) |
+| LONGi Hi-MO 6 Explorer LR5-72HTH-580M | 580 W | 52,21 V | 44,06 V | 14,20 A | 13,17 A | −0,23 | −0,29 | [pagina oficială, tab Detail Parameters](https://www.longi.com/en/products/modules/hi-mo-6-explorer/) |
+| JA Solar JAM54D40-460/LB | 460 W | 39,70 V | 33,17 V | 14,64 A | 13,87 A | −0,25 | −0,29 | [CN-20241105A](https://www.jasolar.com/uploadfile/fujian/2024/1120/66c564aad0b27d6.pdf) |
+| JA Solar JAM72D40-605/MB | 605 W | 53,00 V | 45,05 V | 14,09 A | 13,43 A | −0,25 | −0,29 | [CN-20241105A](https://www.jasolar.com/uploadfile/fujian/2024/1120/3d376c85ee34ff0.pdf) |
 
 Invertoare:
 
@@ -82,7 +86,8 @@ Invertoare:
 
 Lăsate deoparte (mai bine mai puține modele, dar corecte):
 
-- **LONGi Hi-MO 6 / Hi-MO 7** și **JA Solar DeepBlue**: am găsit fișele doar pe site-uri de revânzători, nu la producător.
+- **LONGi Hi-MO 7 / Hi-MO 9**: încă necitite. LONGi nu dă PDF-ul direct; cifrele pentru Hi-MO 6 sunt din tabelul de pe pagina oficială a produsului.
+- **Alte modele JA Solar** (JAM54D41, JAM66D45, DeepBlue 5.0): n-au intrat încă. Cele două de mai sus sunt din fișele de pe jasolar.com (centrul de descărcare, versiunea în chineză; cifrele din tabel sunt aceleași unități, STC).
 - **Jinko Tiger Neo 440 W (rezidențial)**: fișa oficială nu s-a deschis (404 / timeout).
 - **SMA Sunny Tripower 10.0** și **Fronius Symo 10.0-3-M**: au MPPT-uri diferite între ele (intrarea A ia mai mult curent decât B); aplicația socotește toate MPPT-urile la fel, deci ar da un rezultat greșit.
 

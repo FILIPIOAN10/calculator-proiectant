@@ -41,6 +41,34 @@
       pmax: 640, voc: 49.3, vmp: 41.06, isc: 16.51, imp: 15.6,
       betaVoc: -0.24, betaVmp: -0.29, betaVmpDinPmax: true,
       sursa: 'Fișa Trina Vertex N NEG19RC.20 625-650W, Version TSM_EN_2025_D — https://www-cdn.trinasolar.com/wwwstorage/sites/3/DT-M-0045-G-EN-K-Datasheet_Vertex_NEG19RC.20_2025_D.pdf (' + CITIT + ')'
+    },
+    {
+      id: 'longi-lr5-54hth-435m', tip: 'rezidential',
+      nume: 'LONGi Hi-MO 6 Explorer LR5-54HTH-435M (435 W)',
+      pmax: 435, voc: 39.33, vmp: 33.04, isc: 14.22, imp: 13.17,
+      betaVoc: -0.23, betaVmp: -0.29, betaVmpDinPmax: true,
+      sursa: 'Pagina oficială LONGi Hi-MO 6 Explorer, tab „Detail Parameters” → LR5-54HTH (tabel STC + coeficienți) — https://www.longi.com/en/products/modules/hi-mo-6-explorer/ (' + CITIT + ')'
+    },
+    {
+      id: 'longi-lr5-72hth-580m', tip: 'parc',
+      nume: 'LONGi Hi-MO 6 Explorer LR5-72HTH-580M (580 W)',
+      pmax: 580, voc: 52.21, vmp: 44.06, isc: 14.2, imp: 13.17,
+      betaVoc: -0.23, betaVmp: -0.29, betaVmpDinPmax: true,
+      sursa: 'Pagina oficială LONGi Hi-MO 6 Explorer, tab „Detail Parameters” → LR5-72HTH (tabel STC + coeficienți) — https://www.longi.com/en/products/modules/hi-mo-6-explorer/ (' + CITIT + ')'
+    },
+    {
+      id: 'ja-jam54d40-460lb', tip: 'rezidential',
+      nume: 'JA Solar DeepBlue 4.0 Pro JAM54D40-460/LB (460 W)',
+      pmax: 460, voc: 39.7, vmp: 33.17, isc: 14.64, imp: 13.87,
+      betaVoc: -0.25, betaVmp: -0.29, betaVmpDinPmax: true,
+      sursa: 'Fișa JA Solar JAM54D40 LB 435-460W, 版本号 中文-CN-20241105A (centrul de descărcare jasolar.com) — https://www.jasolar.com/uploadfile/fujian/2024/1120/66c564aad0b27d6.pdf (' + CITIT + ')'
+    },
+    {
+      id: 'ja-jam72d40-605mb', tip: 'parc',
+      nume: 'JA Solar DeepBlue 4.0 Pro JAM72D40-605/MB (605 W)',
+      pmax: 605, voc: 53.0, vmp: 45.05, isc: 14.09, imp: 13.43,
+      betaVoc: -0.25, betaVmp: -0.29, betaVmpDinPmax: true,
+      sursa: 'Fișa JA Solar JAM72D40 MB 580-605W, 版本号 中文-CN-20241105A (centrul de descărcare jasolar.com) — https://www.jasolar.com/uploadfile/fujian/2024/1120/3d376c85ee34ff0.pdf (' + CITIT + ')'
     }
   ];
 

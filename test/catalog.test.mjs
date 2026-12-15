@@ -87,3 +87,23 @@ test('Canadian 460 W + Huawei 5KTL-M1: Imp 13,78 A > 11 A → invertorul limitea
   assert.equal(r.stringsPerMppt, 1);          // Isc 14,69 A ≤ 15 A
   assert.equal(r.okImp, false);
 });
+
+test('JA Solar 605 W + Huawei 330KTL-H1: max 25 panouri/string, 4 stringuri/MPPT, 24 × 25 = 600 panouri', () => {
+  const r = Calc.stringPV({ ...LOC, n: 25, ...Catalog.panouInputs(Catalog.panou('ja-jam72d40-605mb')),
+    ...Catalog.invertorInputs(Catalog.invertor('huawei-330ktl-h1')) });
+  // Voc,max = 53,00 · (1 + 0,0025 · 45) = 58,96 V → 1500 / 58,96 = 25,4 → 25
+  assert.equal(r.nMax, 25);
+  assert.equal(r.stringsPerMppt, 4);          // 115 A / 14,09 A = 8, dar doar 4 intrări
+  assert.equal(r.okImp, true);                // 4 × 13,43 = 53,7 A ≤ 65 A
+  assert.equal(r.layout.best.panouri, 600);   // 363 kWp / 300 kW → DC/AC 1,21
+  assert.ok(r.layout.ok);
+});
+
+test('LONGi 580 W + Sungrow SG350HX: max 26 panouri/string (β Voc −0,23 %/°C)', () => {
+  const r = Calc.stringPV({ ...LOC, n: 26, ...Catalog.panouInputs(Catalog.panou('longi-lr5-72hth-580m')),
+    ...Catalog.invertorInputs(Catalog.invertor('sungrow-sg350hx')) });
+  // Voc,max = 52,21 · (1 + 0,0023 · 45) = 57,61 V → 1500 / 57,61 = 26,04 → 26
+  assert.equal(r.nMax, 26);
+  assert.equal(r.stringsPerMppt, 2);
+  assert.ok(r.layout.ok);
+});
