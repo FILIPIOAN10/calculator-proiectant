@@ -100,3 +100,15 @@ test('exemplul: invertorul Huawei 330KTL are ofertă publică utilizabilă, pano
   assert.ok(Calc.alegeOferta(Catalog.oferte('huawei-330ktl-h1'), 21));
   assert.equal(Calc.alegeOferta(Catalog.oferte('jinko-610n-78hl4-bdv'), 21), null);
 });
+
+test('locuința: invertoarele și panoul JA 460 W au ofertă publică; prețul eMAG fără TVA precizat nu se folosește', () => {
+  const curs = Catalog.CURS_EUR.valoare;
+  assert.ok(curs > 4 && curs < 7, 'cursul EUR');
+  assert.match(Catalog.CURS_EUR.data, /^\d{4}-\d{2}-\d{2}$/);
+  for (const id of ['huawei-5ktl-m1', 'huawei-10ktl-m1', 'ja-jam54d40-460lb']) {
+    assert.ok(Calc.alegeOferta(Catalog.oferte(id), 21, curs), `${id}: fără ofertă utilizabilă`);
+  }
+  assert.equal(Calc.alegeOferta(Catalog.oferte('growatt-mod10ktl3-x'), 21, curs), null);
+  const ja = Calc.alegeOferta(Catalog.oferte('ja-jam54d40-460lb'), 21, 5);
+  near(ja.lei, 68.51 * 5, 1e-9, '68,51 EUR × 5');
+});

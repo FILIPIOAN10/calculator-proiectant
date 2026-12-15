@@ -214,6 +214,7 @@ Cum calculează:
 4. invertorul = cel mai mic invertor de casă din catalog care ia toate panourile, cu DC/AC ≤ 1,3 (întâi cele la care curentul panoului încape pe MPPT)
 5. stringurile = cele mai puține stringuri cu care fiecare string stă între minimul și maximul calculat ca la pasul 2 (iarna −20 °C, la Brașov și Suceava −25 °C; vara 70 °C)
 6. preț = kWp × preț pe kWp (3.500–5.000 lei, se poate schimba)
+7. panouri și invertor din oferte publice = panouri × prețul panoului + prețul invertorului, cu cea mai ieftină ofertă pentru modelul exact (ca la pasul 5). EUR se aduce la lei cu cursul BNR din catalog (15.12.2026: 5,3452 lei), pe care îl poți schimba; oferta cu comandă minimă peste numărul de panouri e folosită doar cu avertisment
 
 Surse:
 - **Producția** pe oraș: [PVGIS 5.3](https://re.jrc.ec.europa.eu/pvg_tools/en/) (Comisia Europeană, JRC), baza SARAH3, înclinare optimă spre sud, pierderi 14 %, interogat pe 15.12.2026: București 1298, Cluj 1217, Iași 1217, Timișoara 1260, Constanța 1318, Craiova 1318, Brașov 1183, Suceava 1165 kWh/kWp pe an.
@@ -236,7 +237,7 @@ Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la raco
 | `test/calc.test.mjs` | testele cu valorile de referință |
 | `test/catalog.test.mjs` | catalogul: câmpuri + sursă la fiecare model, același rezultat ca datele scrise de mână |
 | `test/proiect.test.mjs` | exemplul de prezentare: PV + BESS, fără BESS, SoC și randament, 22 de invertoare, circuitul |
-| `test/materiale.test.mjs` | ofertele din catalog, prețul pe bucată fără TVA, alegerea ofertei, cantitățile și devizul |
+| `test/materiale.test.mjs` | ofertele din catalog, prețul pe bucată fără TVA, alegerea ofertei, cantitățile și devizul, ofertele pentru locuință |
 | `test/casa.test.mjs` | calculul pentru o locuință: panouri, stringuri, invertor și preț pentru câteva consumuri |
 
 ## Notă
