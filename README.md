@@ -8,6 +8,8 @@ Fiecare rezultat arată:
 - **o propoziție scurtă care spune de ce**;
 - **formula cu cifrele puse**, sub „Vezi calculul”, ca să poți reface calculul pe hârtie.
 
+Pe fiecare pas vezi întâi rezultatul și 3 cifre cheie. Restul verificărilor stă sub „Toate verificările”, iar datele de specialitate (temperaturi, cos φ, timp de deconectare, randamente, TVA…) sub „Setări avansate”, deja completate.
+
 O valoare greșită (gol, text, în afara limitelor) primește un mesaj lângă câmp, iar rezultatele dispar până o corectezi.
 
 ## Cum o deschizi
