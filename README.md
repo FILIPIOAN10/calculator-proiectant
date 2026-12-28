@@ -12,6 +12,8 @@ Pe fiecare pas vezi întâi rezultatul și 3 cifre cheie. Restul verificărilor 
 
 O valoare greșită (gol, text, în afara limitelor) primește un mesaj lângă câmp, iar rezultatele dispar până o corectezi.
 
+**Ghid pas cu pas, fără formule: [GHID.md](GHID.md)**
+
 ## Cum o deschizi
 
 - Dublu-click pe `index.html`. Atât. Nu are nevoie de internet, de instalare sau de server.
