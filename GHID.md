@@ -1,6 +1,6 @@
 # Cum folosești aplicația
 
-**Ce face, pe scurt:** te ajută să alegi piesele unui parc solar cu baterie (panouri, invertoare, cabluri, transformator) și îți corectează schemele electrice.
+**Ce face, pe scurt:** calculezi un parc solar cu baterie, îi desenezi schema electrică și îi probezi bateria. Totul într-o singură pagină.
 
 ## Cum o deschizi
 
@@ -11,13 +11,20 @@ Ce scrii se salvează singur în browserul tău.
 
 | Vreau să… | Deschid |
 | --- | --- |
-| văd dacă schema mea electrică e bună | **Corector de scheme** (butonul din meniu) |
-| calculez un parc solar | pașii **1 – 6** din meniu |
-| aflu câte panouri îmi trebuie pe casă | **Calcul pentru o locuință** (linkul din josul paginii) |
+| calculez un parc solar | **Calculează**, pașii 1 – 6 |
+| aflu câte panouri îmi trebuie pe casă | **Calculează** → **Pentru o casă** |
+| văd dacă schema mea electrică e bună | **Desenează schema** |
+| văd cum se verifică o baterie înainte de predare | **Probează bateria** |
+
+### Drumul întreg, în 3 minute
+
+1. **Calculează** → pasul **6**. Exemplul e deja completat: bateria recuperează 4,57 MWh pe zi.
+2. Apasă **„Desenează schema parcului”**. Schema apare gata făcută și verificată. Apasă **„4. Fă raportul”** ca s-o vezi pe hârtie.
+3. Sus, apasă **„Probează bateria”**, alege un defect și apasă **„Pornește inspectorul”**.
 
 ---
 
-## 1. Corectorul de scheme
+## 1. Desenează schema
 
 ![Corectorul de scheme: piesele greșite sunt roșii, iar explicația e în stânga](docs/corector.jpg)
 
@@ -86,6 +93,7 @@ Scrii numele proiectului sus, apoi apeși **„Tipărește sau salvează PDF”*
 | șterg o piesă | aleg piesa → „Șterge piesa” |
 | anulez ultima schimbare | „Înapoi” |
 | pun ordine în schemă | „Aranjează” |
+| văd schema parcului din pașii 1 – 6 | „Parcul din calcule” (schema ta revine cu „Înapoi”) |
 
 ### Ce cifre îmi trebuie și de unde le iau
 
@@ -125,7 +133,7 @@ Pornirea motoarelor, care întrerupător sare primul, cablurile puse unul lâng�
 - **Nu trece** = schimbă ceva; scrie și de ce.
 - **Orientativ** = calcul simplificat, de confirmat în proiectul real.
 
-**„Setări avansate”** le poți lăsa cum sunt. La pasul 6, **„Tipărește rezumatul”** scoate tot proiectul pe hârtie sau în PDF.
+**„Setări avansate”** le poți lăsa cum sunt. La pasul 6 ai trei butoane: **„Desenează schema parcului”**, **„Probează o baterie”** și **„Tipărește rezumatul”** (pe hârtie sau în PDF).
 
 ### Încearcă
 
@@ -135,13 +143,36 @@ Pornirea motoarelor, care întrerupător sare primul, cablurile puse unul lâng�
 
 ## 3. Panouri pe casă
 
-Apasă **„Calcul pentru o locuință”**, în josul paginii. Scrii:
+Apasă **„Calculează”**, apoi **„Pentru o casă”**. Scrii:
 
 1. cât consumi pe lună (kWh, de pe factură);
 2. orașul cel mai apropiat și încotro stă acoperișul;
 3. panoul, din listă.
 
 Afli câte panouri îți trebuie, ce invertor, cum le legi și cam cât costă. Exemplu: 300 kWh pe lună, București, acoperiș spre sud → **7 panouri**, cam 11.000 – 15.800 lei. Prețul e orientativ: cere și oferte.
+
+---
+
+## 4. Probează bateria
+
+![Proba bateriei: inspectorul a găsit defectul ascuns](docs/baterie.jpg)
+
+O baterie simulată, cât un dulap mare. Înainte să fie predată, cineva verifică dacă merge și dacă se oprește la timp. Aici poți strica orice, fără pericol.
+
+| Butonul | Ce faci |
+| --- | --- |
+| **Inspectorul caută** | alegi ce stricăm; inspectorul dă comenzi, măsoară și spune ce a găsit. Nu știe ce ai ales. |
+| **Condu tu bateria** | o încarci, o golești, apeși STOP și ghicești tu ce e stricat |
+| **Examenul** | 16 baterii la rând: 12 stricate și 4 bune. Durează cam jumătate de minut. |
+
+După probă, **„Fă raportul probei”** îți dă documentul de tipărit sau de salvat ca PDF.
+
+### Încearcă
+
+1. Alege **„STOP nu desparte bateria”** și apasă **„Pornește inspectorul”**. Scrie: „Nu e bună de predat”.
+2. Apasă **„Încearcă-l cu mâna ta”**, apoi **„Pornește simularea”** și **STOP**: întrerupătorul bateriei rămâne închis.
+
+Bateria e inventată pentru simulare. Rezultatele nu sunt valabile pentru o instalație reală.
 
 ---
 
@@ -166,7 +197,7 @@ Afli câte panouri îți trebuie, ce invertor, cum le legi și cam cât costă. 
 | am stricat schema | „Înapoi”, de câte ori e nevoie |
 | scrie „nu ajunge curent aici” | piesa nu e legată până la rețea: leag-o |
 | nu apar rezultate la pașii 1 – 6 | un câmp e gol sau greșit; mesajul e sub el |
-| vreau datele de la început | „Resetează exemplul”, în josul paginii (șterge cifrele tale de la pașii 1 – 6; pe pagina corectorului pune la loc doar schema exemplu) |
+| vreau datele de la început | „Resetează exemplul”, în josul paginii (șterge cifrele tale de la pașii 1 – 6; pe pagina schemei pune la loc doar schema exemplu, iar pe pagina bateriei oprește proba) |
 | văd varianta veche a paginii | Ctrl + F5 |
 
 Formulele și sursele, pentru cine vrea detalii: [README.md](README.md).

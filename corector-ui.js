@@ -125,7 +125,7 @@
   var leaga = null;          // id-ul piesei pentru care căutăm perechea
   var rez = null;            // ultimul rezultat; null = schema s-a schimbat de atunci
   var expirat = false;
-  var el, svg, cutie, spune;
+  var el, svg, cutie, spune, parcul;
 
   function valida(s) {
     return s && Array.isArray(s.piese) && Array.isArray(s.leg) && s.piese.every(function (x) { return x && PIESE[x.tip] && isFinite(x.x) && isFinite(x.y); });
@@ -483,8 +483,8 @@
   }
 
   /* ---------- pagina ---------- */
-  function monteaza(panou, toast) {
-    el = panou; spune = toast;
+  function monteaza(panou, toast, dinCalcule) {
+    el = panou; spune = toast; parcul = dinCalcule;
     el.innerHTML = '<p class="intro">Desenezi schema, scrii cifrele și apeși „Corectează”. Piesa greșită se face roșie și îți spune de ce și ce să pui în loc.</p>' +
       '<div class="cs">' +
       '<div class="cs-stanga"><div class="box cs-piese"><h2>1. Pune piese</h2><div class="cs-paleta">' + Object.keys(PIESE).map(function (t) {
@@ -493,7 +493,7 @@
       '<div class="box cs-cifre"><h2>2. Scrie cifrele</h2><div class="cs-cifre-in"></div></div></div>' +
       '<div class="box cs-tabla"><div class="cs-unelte">' +
         '<button type="button" class="btn slab" data-do="inapoi">Înapoi</button><button type="button" class="btn slab" data-do="aranjeaza">Aranjează</button>' +
-        '<button type="button" class="btn slab" data-do="gol">Schemă nouă</button><button type="button" class="btn slab" data-do="exemplu">Exemplu cu greșeli</button></div>' +
+        '<button type="button" class="btn slab" data-do="gol">Schemă nouă</button><button type="button" class="btn slab" data-do="exemplu">Exemplu cu greșeli</button><button type="button" class="btn slab" data-do="parc">Parcul din calcule</button></div>' +
         '<button type="button" class="btn cs-mare" data-do="corecteaza">3. Corectează</button><p class="cs-nota" role="status"></p><div class="cs-verdict" aria-live="polite"></div>' +
         '<p class="cs-indemn" role="status"></p>' +
         '<div class="cs-cutie"><svg class="cs-svg" role="group" aria-label="Schema electrică"></svg><p class="cs-gol">Începe cu „Rețea”: de acolo vine curentul.</p></div></div>' +
@@ -562,6 +562,7 @@
     else if (ce === 'tipareste') tipareste();
     else if (ce === 'gol') inlocuieste({ piese: [], leg: [] }, 'Schemă nouă. „Înapoi” o aduce pe cea veche.');
     else if (ce === 'exemplu') inlocuieste(K.aranjeaza(K.exemplu(), DX, DY), 'Exemplul are 4 greșeli. „Înapoi” aduce schema ta.');
+    else if (ce === 'parc') parcul();
     else if (ce === 'sterge') sterge(ales);
     else if (ce === 'leaga') { leaga = leaga ? null : ales; deseneaza(); if (leaga) el.querySelector('.cs-tabla').scrollIntoView({ block: 'start' }); }
     else if (ce === 'sterge-leg') {
@@ -575,6 +576,14 @@
 
   window.CorectorUI = {
     monteaza: monteaza,
+    /** Pune o schemă făcută de aplicație și o verifică pe loc. */
+    deschide: function (noua, mesaj) {
+      if (el.classList.contains('cu-raport')) raport(false);
+      inlocuieste(K.aranjeaza(noua, DX, DY), mesaj);
+      corecteaza();
+      if (window.innerWidth < 900) el.querySelector('.cs-tabla').scrollIntoView();   // pe telefon piesele stau deasupra schemei
+      else window.scrollTo(0, 0);
+    },
     arata: function () { deseneazaTabla(); },   // la deschiderea paginii abia acum se știe lățimea
     exemplu: function () { if (el.classList.contains('cu-raport')) raport(false); fa('exemplu'); }
   };

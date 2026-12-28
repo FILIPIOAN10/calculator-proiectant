@@ -601,7 +601,11 @@
           chart: chartSvg(v, r),
           compara: compara,
           rezumat: rezumatHtml(),
-          actions: [{ label: 'Tipărește rezumatul', run: function () { window.print(); } }],
+          actions: [
+            { label: 'Desenează schema parcului', run: schemaParcului },
+            { label: 'Probează o baterie', run: function () { go('baterie'); } },
+            { label: 'Tipărește rezumatul', run: function () { window.print(); } }
+          ],
           note: 'Model simplu, ca să vezi ordinul de mărime: zi senină de 12 h, producție = jumătate de sinusoidă cu vârful dat; ce trece de ATR se taie; bateria ia cât îi permit puterea (MW) și capacitatea (' + f(v.soc, 0) + ' % din MWh), iar seara dă înapoi × ' + f(v.rte, 2) + ' (randament dus-întors). Nu ține cont de nori, de degradare sau de taxe. Adăugarea unei baterii poate cere actualizarea avizului de racordare; se confirmă cu operatorul.',
           answer: r.taiat > 1e-6 ? '<b>Cum putem realiza acest proiect mai bine?</b>Cu o baterie, energia care la prânz s-ar tăia ajunge în rețea seara. În exemplu se recuperează ' + f(r.vandut, 2) + ' MWh pe zi din ' + f(r.taiat, 2) + ' MWh tăiați.' : ''
         };
@@ -841,23 +845,21 @@
     tabsEl.innerHTML = '';
     panelsEl.innerHTML = '';
     TABS.forEach(function (tab) {
-      if (!tab.secundar) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.setAttribute('role', 'tab');
-        b.id = 'tab-' + tab.id;
-        b.setAttribute('aria-controls', 'panel-' + tab.id);
-        b.innerHTML = '<span class="nr">' + tab.nr + '</span><span>' + tab.name + '</span>';
-        b.addEventListener('click', function () { go(tab.id); });
-        tabsEl.appendChild(b);
-      }
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.id = 'tab-' + tab.id;
+      b.setAttribute('aria-controls', 'panel-' + tab.id);
+      if (tab.secundar) { b.className = 'tab-casa'; b.textContent = 'Pentru o casă'; }
+      else b.innerHTML = '<span class="nr">' + tab.nr + '</span><span>' + tab.name + '</span>';
+      b.addEventListener('click', function () { go(tab.id); });
+      tabsEl.appendChild(b);
 
       var p = document.createElement('section');
       p.className = 'panel';
       p.id = 'panel-' + tab.id;
       p.setAttribute('role', 'tabpanel');
-      if (!tab.secundar) p.setAttribute('aria-labelledby', 'tab-' + tab.id);
-      else p.setAttribute('aria-label', tab.name);
+      p.setAttribute('aria-labelledby', 'tab-' + tab.id);
       p.innerHTML = '<p class="intro">' + tab.intro + '</p>' +
         '<div class="cols"><div class="box"><h2>Date</h2><div class="fields"></div></div>' +
         '<div class="out" aria-live="polite"></div></div>';
@@ -865,29 +867,43 @@
       buildFields(tab, p.querySelector('.fields'));
       render(tab);
     });
-    buildSchema();
+    UNELTE.forEach(buildUnealta);
   }
 
-  /** „Corector de scheme” nu e un pas cu câmpuri, ci o pagină cu editorul ei (corector-ui.js). */
-  function buildSchema() {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'tab-schema';
-    b.setAttribute('role', 'tab');
-    b.id = 'tab-schema';
-    b.setAttribute('aria-controls', 'panel-schema');
-    b.textContent = 'Corector de scheme';
-    b.addEventListener('click', function () { go('schema'); });
-    tabsEl.appendChild(b);
+  /* Pe lângă pași sunt două unelte cu pagina lor: corectorul de scheme (corector-ui.js) și bateria simulată (baterie-ui.js). */
+  var UNELTE = [
+    { id: 'schema', nume: 'Desenează schema', ui: window.CorectorUI },
+    { id: 'baterie', nume: 'Probează bateria', ui: window.BaterieUI }
+  ];
+  function buildUnealta(u) {
     var p = document.createElement('section');
     p.className = 'panel';
-    p.id = 'panel-schema';
-    p.setAttribute('role', 'tabpanel');
-    p.setAttribute('aria-labelledby', 'tab-schema');
+    p.id = 'panel-' + u.id;
+    p.setAttribute('aria-label', u.nume);
     panelsEl.appendChild(p);
-    window.CorectorUI.monteaza(p, toast);
+    u.ui.monteaza(p, toast, schemaParcului);
   }
-  function existaPagina(id) { return id === 'schema' || !!TAB_BY_ID[id]; }
+  function eUnealta(id) { return UNELTE.some(function (u) { return u.id === id; }); }
+  function existaPagina(id) { return eUnealta(id) || !!TAB_BY_ID[id]; }
+
+  /** Duce datele din pași în corector, ca schemă gata desenată și verificată. */
+  function schemaParcului() {
+    var v = values(TAB_BY_ID.retea);
+    var r = window.Parc.schema({
+      pvMw: v.pvMw, bessMw: v.bessMw, uMt: v.uMt, uJt: v.uJt, kva: v.kva, nTrafo: v.nTrafo, uk: v.uk,
+      cablu: { l: v.l, mat: v.material.toLowerCase(), izo: v.izolatie.toLowerCase() }
+    });
+    if (r.eroare) { toast(r.eroare); return; }
+    go('schema');
+    window.CorectorUI.deschide(r.schema, r.mesaj + ' „Înapoi” aduce schema ta.');
+  }
+  /** Ce legătură are bateria din probă cu cea din proiect. */
+  function despreBaterie() {
+    var v = values(TAB_BY_ID.bess), n = window.Parc.dulapuri(v.bessMw, v.bessMwh);
+    if (!n) return '';
+    return 'Bateria din proiectul tău, ' + f(v.bessMw, v.bessMw % 1 ? 1 : 0) + ' MW / ' + f(v.bessMwh, 1) + ' MWh, ar avea ' +
+      (n === 1 ? 'un singur dulap' : 'cam ' + f(n, 0) + (n % 100 >= 20 || n % 100 === 0 ? ' de dulapuri' : ' dulapuri')) + ' ca acesta. Proba se face la fel, pe fiecare.';
+  }
 
   function buildFields(tab, el) {
     var v = values(tab);
@@ -1053,16 +1069,24 @@
     renderAll();
   }
 
+  var ultimulPas = 'proiect';
   function go(tabId, message) {
+    var calcule = !eUnealta(tabId);
+    if (calcule) ultimulPas = tabId;
     TABS.forEach(function (t) {
       var on = t.id === tabId;
-      if (!t.secundar) document.getElementById('tab-' + t.id).setAttribute('aria-selected', on ? 'true' : 'false');
+      document.getElementById('tab-' + t.id).setAttribute('aria-selected', on ? 'true' : 'false');
       document.getElementById('panel-' + t.id).hidden = !on;
     });
-    var peSchema = tabId === 'schema';
-    document.getElementById('tab-schema').setAttribute('aria-selected', peSchema ? 'true' : 'false');
-    document.getElementById('panel-schema').hidden = !peSchema;
-    if (peSchema) window.CorectorUI.arata();
+    tabsEl.hidden = !calcule;
+    UNELTE.forEach(function (u) { document.getElementById('panel-' + u.id).hidden = u.id !== tabId; });
+    document.querySelectorAll('#unelte button').forEach(function (b) {
+      if (b.dataset.unealta === (calcule ? 'calcule' : tabId)) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    if (tabId === 'schema') window.CorectorUI.arata();
+    if (tabId === 'baterie') window.BaterieUI.arata(despreBaterie());
+    else window.BaterieUI.ascunde();
     window.scrollTo(0, 0);
     if (location.hash !== '#' + tabId) history.replaceState(null, '', '#' + tabId);
     if (message) toast(message);
@@ -1080,6 +1104,7 @@
 
   document.getElementById('reset').addEventListener('click', function () {
     if (location.hash === '#schema') { window.CorectorUI.exemplu(); return; }   // aici „exemplul” e schema cu greșeli
+    if (location.hash === '#baterie') { window.BaterieUI.deLaCapat(); window.BaterieUI.arata(despreBaterie()); return; }
     state = {};
     erori = {};
     save();
@@ -1088,7 +1113,10 @@
     go(existaPagina(current) ? current : 'proiect', 'Am pus la loc exemplul.');
   });
 
-  document.getElementById('casa-link').addEventListener('click', function () { go('casa'); });
+  document.getElementById('unelte').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (b) go(b.dataset.unealta === 'calcule' ? ultimulPas : b.dataset.unealta);
+  });
 
   buildAll();
   var start = (location.hash || '').slice(1);

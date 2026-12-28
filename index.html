@@ -6,18 +6,23 @@
   <meta name="theme-color" content="#0f5e6e">
   <title>Calculator proiectant electric</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="baterie.css">
 </head>
 <body>
   <header class="top">
     <h1>Calculator proiectant electric</h1>
-    <p class="sub">Predimensionare PV, BESS și infrastructură electrică <span class="tag">Exemplu pentru prezentare</span></p>
+    <p class="sub">Calculezi parcul, îi desenezi schema și îi probezi bateria, într-un singur loc.</p>
+    <nav class="unelte" id="unelte" aria-label="Ce vrei să faci">
+      <button type="button" data-unealta="calcule">Calculează</button>
+      <button type="button" data-unealta="schema">Desenează schema</button>
+      <button type="button" data-unealta="baterie">Probează bateria</button>
+    </nav>
   </header>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Pașii proiectului"></nav>
   <main id="panels"></main>
   <footer class="foot">
     <p>Calcule simplificate, pentru predimensionare. Valorile exacte vin din fișele producătorilor, din normative și din avizul operatorului.</p>
     <button type="button" id="reset" class="link">Resetează exemplul</button>
-    <button type="button" id="casa-link" class="link">Calcul pentru o locuință</button>
   </footer>
 
   <script src="calc.js"></script>
@@ -25,6 +30,8 @@
   <script src="corector.js"></script>
   <script src="raport.js"></script>
   <script src="corector-ui.js"></script>
+  <script src="parc.js"></script>
+  <script src="baterie-ui.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

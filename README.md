@@ -1,8 +1,16 @@
 # Calculator proiectant electric
 
-O aplicație mică, într-o singură pagină, pentru predimensionarea unui **parc fotovoltaic cu baterii (PV + BESS)** și a infrastructurii electrice **JT/MT**. E gândită ca demonstrație de 3–5 minute: datele unui proiect se scriu o singură dată, iar cei 6 pași le folosesc pe rând.
+O singură aplicație, într-o singură pagină, pentru un **parc fotovoltaic cu baterii (PV + BESS)**. Are trei unelte, legate între ele:
 
-Fiecare rezultat arată:
+| Unealta | Ce face |
+| --- | --- |
+| **Calculează** | predimensionarea parcului și a infrastructurii electrice **JT/MT**, în 6 pași; plus calculul pentru o casă |
+| **Desenează schema** | schema monofilară, verificată după reguli, și raportul cu cabluri și materiale |
+| **Probează bateria** | o baterie simulată de 100 kW, cu defecte ascunse, și un inspector automat care le caută |
+
+Datele se scriu o singură dată. De la pasul 6, „Desenează schema parcului” face schema din calcule, iar „Probează o baterie” trece la probă.
+
+La calcule, fiecare rezultat arată:
 
 - **starea**: Trece, Nu trece sau Orientativ (verificare simplificată, de confirmat în proiectul real);
 - **o propoziție scurtă care spune de ce**;
@@ -22,7 +30,7 @@ O valoare greșită (gol, text, în afara limitelor) primește un mesaj lângă 
 
 ## Testele
 
-Formulele sunt în `calc.js` (funcții pure). Testele verifică valorile de referință de mai jos:
+Formulele sunt în `calc.js` (funcții pure). Testele verifică valorile de referință de mai jos, corectorul de scheme și bateria simulată (cam 15 secunde):
 
 ```
 node --test
@@ -144,7 +152,7 @@ Verifică un cablu la căderea de tensiune și la scurtcircuit, apoi recomandă 
 
 Exemplu: 300 kW, 800 V, cos φ 1, 150 m, Al-XLPE 185 mm², 30 kA, 0,2 s → I = 216,5 A, ΔU = 8,94 V = **1,12 %**, secțiune termică minimă 142,7 mm², **recomandat 150 mm²** (Orientativ: curentul admisibil după pozare nu e inclus).
 
-Nu verifică încălzirea în regim normal (curentul admisibil, după pozare): pe aia o face „Corector de scheme”, pentru joasă tensiune.
+Nu verifică încălzirea în regim normal (curentul admisibil, după pozare): pe aia o face „Desenează schema”, pentru joasă tensiune.
 
 ### 4. BESS
 Cât dă de fapt o baterie în rețea. Puterea, capacitatea și SoC sunt date comune: le folosește și pasul 6. Cu 0 MW sau 0 MWh, proiectul e „fără baterie”.
@@ -201,7 +209,7 @@ Ce rămâne de verificat în proiectul real (scris și în rezumatul din pasul 6
 - Fișele tehnice ale modelelor exacte de panou, invertor, transformator și baterie.
 - Profilul real de producție și de preț, costurile și degradarea bateriei.
 
-## Corector de scheme
+## Desenează schema
 
 Desenezi o schemă electrică monofilară, scrii cifrele și apeși „Corectează”. Piesa greșită se face roșie și spune de ce, cu calculul și cu ce să pui în loc. Butonul „Pune soluția” o repară singur.
 
@@ -235,9 +243,35 @@ Cum calculează:
 
 **Ce nu verifică:** pornirea motoarelor, timpul de deconectare și rezistența cablului la scurtcircuit, selectivitatea, gruparea cablurilor și alte temperaturi, reactanța cablurilor, scurtcircuitul adus de motoare și invertoare, legarea la pământ, supratensiunile, partea de medie tensiune. E pentru învățare și pentru prins greșeli; nu înlocuiește un verificator autorizat.
 
+### Schema făcută din calcule
+
+Butonul „Desenează schema parcului” (pasul 6) sau „Parcul din calcule” (pe pagina schemei). Desenează **un post de panouri și un post de baterie**; celelalte posturi sunt la fel. Întrerupătorul general e cel din pasul 3, iar cablurile și restul aparatelor sunt alese cu regulile de mai sus. Un transformator prea mic nu se schimbă pe ascuns: rămâne în schemă, cu roșu. Bateria are transformatoarele ei, pe lângă cele din pasul 1.
+
+## Probează bateria
+
+O baterie simulată de 100 kW / 200 kWh, cât un dulap, cu contor, invertor, contactoare și buton de oprire. Ascunzi un defect, iar inspectorul dă comenzi, măsoară și spune ce e stricat, fără să știe ce ai ales. Poți și să conduci tu bateria sau să pornești examenul.
+
+| Examenul | Rezultat |
+| --- | --- |
+| 12 defecte ascunse | **12 găsite**, cu locul și cauza |
+| 4 instalații sănătoase | **0 alarme false** |
+
+Totul e simulat, iar autorul inspectorului știa lista de defecte. Rezultatul arată că probele merg, nu că ar găsi orice defect într-o instalație reală.
+
+Simulatorul și inspectorul sunt scrise în Java, în [bess-lab](https://github.com/FILIPIOAN10/bess-lab). Aici rulează același cod, tradus în JavaScript cu [TeaVM](https://teavm.org), direct în browser: nimic de instalat și nicio dată trimisă nicăieri. În varianta Java, aparatele comunică și prin Modbus TCP; în browser, registrele se citesc direct.
+
+Cum se face din nou `baterie-motor.js`, cu cele două proiecte în același folder:
+
+```
+cd bess-lab
+mvn -Pweb process-classes
+cd ../calculator-proiectant
+node unelte/aduce-bateria.mjs ../bess-lab
+```
+
 ## Calcul pentru o locuință
 
-Se deschide din linkul „Calcul pentru o locuință” din subsol. Răspunde la „vreau panouri pe casă: câte, cum le leg, cât costă?”.
+Se deschide din „Calculează”, cu butonul „Pentru o casă”. Răspunde la „vreau panouri pe casă: câte, cum le leg, cât costă?”.
 Pentru cine nu știe datele tehnice. Scrii doar:
 - cât consumi pe lună (kWh, de pe factură);
 - orașul cel mai apropiat și încotro stă acoperișul;
@@ -273,7 +307,12 @@ Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la raco
 | `corector.js` | regulile corectorului de scheme și tabelele de curenți admisibili (funcții pure) |
 | `raport.js` | raportul din schemă: listele, materialele și calculele scrise pas cu pas (funcții pure) |
 | `corector-ui.js` | editorul de scheme: piese, legături, cifre, rezultatul, pagina raportului |
-| `app.js` | pașii, câmpurile, datele comune, validarea, cardurile cu trei stări și formulele cu cifre |
+| `parc.js` | schema parcului, făcută din datele de la pași (funcții pure) |
+| `baterie-motor.js` | simulatorul și inspectorul bateriei; fișier generat, nu se modifică de mână |
+| `baterie-ui.js`, `baterie.css` | pagina bateriei: proba, condusul cu mâna, examenul, raportul |
+| `unelte/aduce-bateria.mjs` | face `baterie-motor.js` din bess-lab |
+| `licente/` | licențele codului din `baterie-motor.js` care nu e al meu |
+| `app.js` | meniul, pașii, câmpurile, datele comune, validarea, cardurile cu trei stări și formulele cu cifre |
 | `style.css` | aspectul: telefon întâi, două coloane pe ecran lat, tipărire |
 | `test/calc.test.mjs` | testele cu valorile de referință |
 | `test/catalog.test.mjs` | catalogul: câmpuri + sursă la fiecare model, același rezultat ca datele scrise de mână |
@@ -281,6 +320,8 @@ Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la raco
 | `test/materiale.test.mjs` | ofertele din catalog, prețul pe bucată fără TVA, alegerea ofertei, cantitățile și devizul, ofertele pentru locuință |
 | `test/corector.test.mjs` | regulile corectorului, exemplul cu patru greșeli și 400 de scheme la întâmplare |
 | `test/raport.test.mjs` | listele, adunarea materialelor, formulele tipărite refăcute din cifrele tipărite, 300 de scheme la întâmplare |
+| `test/parc.test.mjs` | schema făcută din calcule: fără greșeli, cu aparatele din pasul 3, și ce nu poate desena |
+| `test/baterie.test.mjs` | examenul bateriei (12 din 12, fără alarme false), proba, raportul, butonul STOP |
 | `test/casa.test.mjs` | calculul pentru o locuință: panouri, stringuri, invertor și preț pentru câteva consumuri |
 
 ## Notă

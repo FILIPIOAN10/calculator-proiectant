@@ -1,0 +1,19 @@
+baterie-motor.js este tradus din Java (proiectul bess-lab) cu TeaVM și conține:
+
+- părți din TeaVM 0.17.1, https://teavm.org, licența Apache 2.0
+- hărțile de registre SunSpec, https://github.com/sunspec/models, licența Apache 2.0, nemodificate
+
+Textul licenței: Apache-2.0.txt. Mențiunile cerute de TeaVM:
+
+This product includes software developed by Alexey Andreev
+(http://teavm.org).
+
+
+This product includes software developed by The Apache Software
+Foundation (http://www.apache.org/).
+
+=============================================================================
+= NOTICE file corresponding to section 4d of the Apache License Version 2.0 =
+=============================================================================
+This product includes software developed by
+Joda.org (http://www.joda.org/).
