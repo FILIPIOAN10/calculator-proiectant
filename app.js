@@ -865,7 +865,29 @@
       buildFields(tab, p.querySelector('.fields'));
       render(tab);
     });
+    buildSchema();
   }
+
+  /** „Corector de scheme” nu e un pas cu câmpuri, ci o pagină cu editorul ei (corector-ui.js). */
+  function buildSchema() {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tab-schema';
+    b.setAttribute('role', 'tab');
+    b.id = 'tab-schema';
+    b.setAttribute('aria-controls', 'panel-schema');
+    b.textContent = 'Corector de scheme';
+    b.addEventListener('click', function () { go('schema'); });
+    tabsEl.appendChild(b);
+    var p = document.createElement('section');
+    p.className = 'panel';
+    p.id = 'panel-schema';
+    p.setAttribute('role', 'tabpanel');
+    p.setAttribute('aria-labelledby', 'tab-schema');
+    panelsEl.appendChild(p);
+    window.CorectorUI.monteaza(p, toast);
+  }
+  function existaPagina(id) { return id === 'schema' || !!TAB_BY_ID[id]; }
 
   function buildFields(tab, el) {
     var v = values(tab);
@@ -1037,7 +1059,11 @@
       if (!t.secundar) document.getElementById('tab-' + t.id).setAttribute('aria-selected', on ? 'true' : 'false');
       document.getElementById('panel-' + t.id).hidden = !on;
     });
-        window.scrollTo(0, 0);
+    var peSchema = tabId === 'schema';
+    document.getElementById('tab-schema').setAttribute('aria-selected', peSchema ? 'true' : 'false');
+    document.getElementById('panel-schema').hidden = !peSchema;
+    if (peSchema) window.CorectorUI.arata();
+    window.scrollTo(0, 0);
     if (location.hash !== '#' + tabId) history.replaceState(null, '', '#' + tabId);
     if (message) toast(message);
   }
@@ -1053,17 +1079,18 @@
   }
 
   document.getElementById('reset').addEventListener('click', function () {
+    if (location.hash === '#schema') { window.CorectorUI.exemplu(); return; }   // aici „exemplul” e schema cu greșeli
     state = {};
     erori = {};
     save();
     var current = (location.hash || '#proiect').slice(1);
     buildAll();
-    go(TAB_BY_ID[current] ? current : 'proiect', 'Am pus la loc exemplul.');
+    go(existaPagina(current) ? current : 'proiect', 'Am pus la loc exemplul.');
   });
 
   document.getElementById('casa-link').addEventListener('click', function () { go('casa'); });
 
   buildAll();
   var start = (location.hash || '').slice(1);
-  go(TAB_BY_ID[start] ? start : 'proiect');
+  go(existaPagina(start) ? start : 'proiect');
 })();

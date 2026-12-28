@@ -316,3 +316,84 @@ details.more[open] > summary { margin-bottom: 8px; }
   body { background: #fff; }
   .top { background: #fff; color: #000; }
 }
+
+/* ---------- corectorul de scheme ---------- */
+.tabs .tab-schema { grid-column: 1 / -1; justify-content: center; border: 1px solid rgba(255,255,255,.55); border-radius: 8px; margin: 2px 0 6px; padding: 7px; font-size: .85rem; opacity: 1; }
+.btn.slab { background: var(--accent-soft); color: var(--accent); }
+.btn.slab.rosu { background: var(--bad-soft); color: var(--bad); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible, .cs-paleta button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.cs { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.cs-stanga { display: contents; }
+.cs-piese { order: 1; }
+.cs-tabla { order: 2; scroll-margin-top: 110px; }
+.cs-cifre { order: 3; scroll-margin-top: 110px; }
+.cs-jos { order: 4; }
+.cs-verdict .hero { margin-bottom: 10px; }
+.cs-cifre .arata { display: none; }
+.cs .box { margin: 0; min-width: 0; }
+.cs-paleta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.cs-paleta button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 64px; padding: 8px 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: .72rem; line-height: 1.1; cursor: pointer; }
+.cs-paleta button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.cs-paleta svg { width: 26px; height: 26px; color: var(--accent); }
+
+.cs-unelte, .cs-rand { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-unelte { margin-bottom: 8px; }
+.cs-unelte .btn { font-size: .85rem; padding: 9px 12px; }
+.cs-rand { margin-top: 10px; }
+.cs-indemn { margin: 0 0 8px; font-weight: 600; color: var(--accent); }
+.cs-indemn:empty { display: none; }
+.cs-cutie { overflow-x: auto; min-height: 340px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfc radial-gradient(circle, #d5dde0 1px, transparent 1.2px) 0 0 / 20px 20px; }
+.cs-svg { display: block; margin: 0 auto; overflow: visible; user-select: none; -webkit-user-select: none; }
+.cs-gol { display: none; margin: 0; padding: 70px 16px; text-align: center; color: var(--muted); }
+.cs-cutie.goala .cs-gol { display: block; }
+.cs-mare { width: 100%; margin-bottom: 10px; font-size: 1.1rem; font-weight: 600; padding: 14px; }
+.cs-nota { margin: 0 0 8px; font-size: .9rem; color: var(--warn); font-weight: 600; }
+.cs-nota:empty { display: none; }
+
+.cs-svg .leg { cursor: pointer; }
+.cs-svg .prinde { fill: none; stroke: transparent; stroke-width: 18; }
+.cs-svg .fir { fill: none; stroke: #55666d; stroke-width: 2; }
+.cs-svg .leg.ales .fir { stroke: var(--accent); stroke-width: 4; }
+.cs-svg .piesa { cursor: grab; touch-action: none; outline: none; }
+.cs-svg .piesa > rect { fill: #fff; stroke: #aebbc0; stroke-width: 1.5; }
+.cs-svg .sim { color: var(--ink); }
+.cs-svg text { text-anchor: middle; fill: var(--ink); font-size: 12px; }
+.cs-svg .nume { font-weight: 600; font-size: 12.5px; }
+.cs-svg .piesa.bun > rect { stroke: var(--ok); }
+.cs-svg .piesa.rau > rect { stroke: var(--bad); stroke-width: 3; fill: var(--bad-soft); }
+.cs-svg .piesa.verifica > rect { stroke: var(--warn); stroke-width: 2.5; fill: var(--warn-soft); }
+.cs-svg .piesa.rau .sim { color: var(--bad); }
+.cs-svg .piesa.aleasa > rect, .cs-svg .piesa:focus-visible > rect { filter: drop-shadow(0 0 0 var(--accent)); outline: 3px solid var(--accent); outline-offset: 3px; }
+.cs-svg .piesa.leaga > rect { stroke: var(--accent); stroke-dasharray: 5 4; stroke-width: 3; }
+.cs-svg .semn circle { fill: var(--ok); stroke: #fff; stroke-width: 1.5; }
+.cs-svg .semn path { fill: none; stroke: #fff; stroke-width: 2.2; }
+.cs-svg .semn text { fill: #fff; font-weight: 700; }
+.cs-svg .rau .semn circle { fill: var(--bad); }
+.cs-svg .verifica .semn circle { fill: var(--warn); }
+
+.cs-ce { margin: 0 0 10px; font-size: .92rem; }
+.cs-info { margin: 0 0 12px; padding: 8px 10px 8px 26px; background: var(--accent-soft); border-radius: 8px; font-size: .88rem; }
+.cs-ajutor { font-size: .75rem; color: var(--muted); }
+.cs-lista { display: grid; gap: 10px; margin-bottom: 12px; }
+.cs-lista .card.bad { background: #fff; }
+.cs-lista .card.partial { background: #fff; }
+.cs-nr { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; margin-right: 8px; border-radius: 12px; background: var(--bad); color: #fff; font-size: .85rem; }
+.card.partial .cs-nr { background: var(--warn); }
+.cs-sol { margin: 0 0 6px; font-size: .95rem; }
+.cs-lim { margin: 6px 0 12px; padding-left: 20px; font-size: .85rem; color: var(--muted); }
+
+@media (min-width: 900px) {
+  .tabs { grid-template-columns: repeat(6, 1fr) auto; }
+  .tabs .tab-schema { grid-column: auto; margin: 5px 0 5px 8px; padding: 6px 14px; }
+  .cs { grid-template-columns: 360px minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .cs-stanga { display: grid; gap: 12px; grid-area: 1 / 1 / 3 / 2; position: sticky; top: 60px; max-height: calc(100vh - 70px); overflow-y: auto; scrollbar-width: thin; }
+  .cs-tabla { grid-area: 1 / 2; scroll-margin-top: 60px; }
+  .cs-jos { grid-area: 2 / 2; }
+}
+@media print {
+  .cs-piese, .cs-cifre, .cs-unelte, .cs-mare, .cs-nota, .cs .btn { display: none !important; }
+  .cs { display: block; }
+  .cs-cutie { overflow: visible; }
+}

@@ -142,7 +142,7 @@ Verifică un cablu la căderea de tensiune și la scurtcircuit, apoi recomandă 
 
 Exemplu: 300 kW, 800 V, cos φ 1, 150 m, Al-XLPE 185 mm², 30 kA, 0,2 s → I = 216,5 A, ΔU = 8,94 V = **1,12 %**, secțiune termică minimă 142,7 mm², **recomandat 150 mm²** (Orientativ: curentul admisibil după pozare nu e inclus).
 
-Nu verifică încălzirea în regim normal (curentul admisibil din tabelul producătorului, după pozare): aia se face separat.
+Nu verifică încălzirea în regim normal (curentul admisibil, după pozare): pe aia o face „Corector de scheme”, pentru joasă tensiune.
 
 ### 4. BESS
 Cât dă de fapt o baterie în rețea. Puterea, capacitatea și SoC sunt date comune: le folosește și pasul 6. Cu 0 MW sau 0 MWh, proiectul e „fără baterie”.
@@ -199,6 +199,39 @@ Ce rămâne de verificat în proiectul real (scris și în rezumatul din pasul 6
 - Fișele tehnice ale modelelor exacte de panou, invertor, transformator și baterie.
 - Profilul real de producție și de preț, costurile și degradarea bateriei.
 
+## Corector de scheme
+
+Desenezi o schemă electrică monofilară, scrii cifrele și apeși „Corectează”. Piesa greșită se face roșie și spune de ce, cu calculul și cu ce să pui în loc. Butonul „Pune soluția” o repară singur.
+
+1. **Pui piese**: rețea, transformator, întrerupător, cablu, tablou, motor, prize, lumină, panouri, baterie. Piesa nouă se leagă singură de cea aleasă; o muți trăgând de ea.
+2. **Scrii cifrele** piesei alese. Fiecare câmp e explicat pe scurt.
+3. **Apeși „Corectează”**: roșu = greșit, galben = de verificat de om, verde = bun.
+
+Pornește cu un exemplu care are patru greșeli puse intenționat. Schema se salvează în browser.
+
+| Ce verifică | Regula | Sursa |
+| --- | --- | --- |
+| Legăturile | tot ce e în schemă primește curent din rețea, fără cercuri; nimic legat după un consumator | – |
+| Protecția | fiecare cablu are întrerupător la început; excepții: până la 3 m, sau de la transformator la tabloul lui | I7, art. 4.3.2.1.1, 4.3.3.1.1, 4.3.3.1.2.2, 4.3.3.1.3.1 |
+| Întrerupător – cablu | Ib ≤ In ≤ Iz | I7, art. 4.3.2.1.3 |
+| Cât curent ține cablul (Iz) | tabelele pentru 2 și 3 fire încărcate, pe perete (C) și în pământ (D2) | IEC 60364-5-52, B.52.2–B.52.5, din [broșura Top Cable](https://autarquiapersonal.com/wp-content/uploads/2021/01/tablas-iec-60364-5-52.pdf) |
+| Scurtcircuitul | Icu ≥ Isc în locul unde stă aparatul | I7, art. 4.3.5.1 |
+| Căderea de tensiune | de la branșament: 3 % lumină, 5 % restul; de la transformator: 6 % și 8 % | I7, art. 5.2.5.1 și 5.2.5.2 |
+| Diferențialul | 30 mA la prize; la lumină, în locuințe unifamiliale | I7, art. 4.1.5.2.1, modificat în 2023 |
+| Secțiunea minimă | cupru: 1,5 mmp lumină, 2,5 mmp prize; aluminiu: 4 mmp putere | I7, anexa 5.32 |
+| Transformatorul | puterea aparentă cerută ≤ puterea lui | – |
+
+Textul normativului: [I7-2011](https://www.arya.ro/legislatie/pdf.php?slug=normativ-i7-2011) și [modificările din 2023](https://migs.ro/wp-content/uploads/2023/06/Normativ-pentru-proiectarea-executia-si-exploatarea-instalatiilor-electrice-aferente-cladirilor-indicativ-I-7%E2%80%942011.pdf). Copia din I7 nu are cifrele din anexa cu curenți admisibili; de aceea vin din tabelele IEC. Exemplul de calcul din I7 (2,5 mmp cupru, PVC, 2 fire, pe perete: 27 A) dă aceeași valoare.
+
+Cum calculează:
+
+- curentul: trifazat I = S / (1,732 · U), monofazat I = S / 230; prizele și lumina se împart pe cele trei faze, iar cablul se verifică pe faza cea mai încărcată;
+- consumatorii și panourile nu se scad unii din alții: se ia cazul mai greu dintre „doar consum” și „doar producție”;
+- căderea de tensiune: (I fază + I nul) · L · cos φ / (γ · S), adică 1,732 · I · L · cos φ / (γ · S) la trei faze și 2 · I · L · cos φ / (γ · S) la una;
+- scurtcircuitul: In · 100 / uk la transformator, micșorat de rezistența cablurilor până în punctul respectiv.
+
+**Ce nu verifică:** pornirea motoarelor, timpul de deconectare și rezistența cablului la scurtcircuit, selectivitatea, gruparea cablurilor și alte temperaturi, reactanța cablurilor, scurtcircuitul adus de motoare și invertoare, legarea la pământ, supratensiunile, partea de medie tensiune. E pentru învățare și pentru prins greșeli; nu înlocuiește un verificator autorizat.
+
 ## Calcul pentru o locuință
 
 Se deschide din linkul „Calcul pentru o locuință” din subsol. Răspunde la „vreau panouri pe casă: câte, cum le leg, cât costă?”.
@@ -234,12 +267,15 @@ Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la raco
 | `index.html` | pagina |
 | `calc.js` | toate formulele (funcții pure; merg și în browser, și în Node) |
 | `catalog.js` | panourile și invertoarele, cu datele și sursa din fișa tehnică; ofertele publice de preț (`OFERTE`) |
+| `corector.js` | regulile corectorului de scheme și tabelele de curenți admisibili (funcții pure) |
+| `corector-ui.js` | editorul de scheme: piese, legături, cifre, rezultatul |
 | `app.js` | pașii, câmpurile, datele comune, validarea, cardurile cu trei stări și formulele cu cifre |
 | `style.css` | aspectul: telefon întâi, două coloane pe ecran lat, tipărire |
 | `test/calc.test.mjs` | testele cu valorile de referință |
 | `test/catalog.test.mjs` | catalogul: câmpuri + sursă la fiecare model, același rezultat ca datele scrise de mână |
 | `test/proiect.test.mjs` | exemplul de prezentare: PV + BESS, fără BESS, SoC și randament, 22 de invertoare, circuitul |
 | `test/materiale.test.mjs` | ofertele din catalog, prețul pe bucată fără TVA, alegerea ofertei, cantitățile și devizul, ofertele pentru locuință |
+| `test/corector.test.mjs` | regulile corectorului, exemplul cu patru greșeli și 400 de scheme la întâmplare |
 | `test/casa.test.mjs` | calculul pentru o locuință: panouri, stringuri, invertor și preț pentru câteva consumuri |
 
 ## Notă
