@@ -110,7 +110,7 @@
 
   /* ---------- corectorul ---------- */
   function corecteaza(schema) {
-    var piese = schema.piese, dupaId = {}, vecini = {}, probleme = [], info = {};
+    var piese = schema.piese, dupaId = {}, vecini = {}, probleme = [], info = {}, detalii = {};
     piese.forEach(function (x) { dupaId[x.id] = x; vecini[x.id] = []; info[x.id] = []; });
     schema.leg.forEach(function (l) {
       if (dupaId[l[0]] && dupaId[l[1]]) { vecini[l[0]].push(l[1]); vecini[l[1]].push(l[0]); }
@@ -128,7 +128,7 @@
         p.piese.forEach(function (id) { if (!stare[id]) stare[id] = { nivel: p.nivel, nr: p.nr }; });
       });
       piese.forEach(function (x) { if (!stare[x.id]) stare[x.id] = { nivel: complet ? 'bun' : 'neverificat', nr: 0 }; });
-      return { probleme: probleme, stare: stare, info: info, complet: complet, gol: !piese.length };
+      return { probleme: probleme, stare: stare, info: info, detalii: detalii, complet: complet, gol: !piese.length };
     }
     if (!piese.length) return gata(false);
 
@@ -411,6 +411,24 @@
       var k = prod ? I[c.id].p : I[c.id].c;
       return (k.i + k.nul) * c.l * k.cos / (GAMMA[c.mat] * (s || c.s) * c.n) / (U[c.id] / SQRT3) * 100;
     }
+    // cifrele fiecărei piese, pentru raport (raport.js); piesele fără curent sau la tensiune greșită lipsesc
+    ordine.forEach(function (id) {
+      if (greu[id]) return;
+      var x = P(id), cur = I[id], d = { u: U[id], ib: cur.ib, mono: cur.mono, isc: iscIn(id), x: scc[id].x, r: scc[id].r, S: Math.max(cur.c.S, cur.p.S), parinte: parinte[id] };
+      detalii[id] = d;
+      if (x.tip === 'cablu') {
+        var sus = protectieSus(id), jos = protectieJos(id), prot = sus && jos ? (jos.in < sus.in ? jos : sus) : sus || jos;
+        var prod = !cur.c.i, k = prod ? cur.p : cur.c;
+        d.de = originea(id).id;
+        d.pana = [];
+        (function capete(a) { copii[a].forEach(function (c) { if (NOD[P(c).tip] || CONSUMATOR[P(c).tip]) d.pana.push(c); else capete(c); }); })(id);
+        d.prot = prot ? prot.id : null;
+        d.iz = U[id] > 1000 ? null : iz(x, cur.mono);
+        d.i = k.i; d.nul = k.nul; d.cos = k.cos;
+        d.du = cadere(x, prod);
+      }
+    });
+
     var peCablu = {};
     ordine.forEach(function (id) {
       var x = P(id);
@@ -420,6 +438,7 @@
       if (!drum.length) return;
       var total = drum.reduce(function (t, c) { return t + cadere(c, prod); }, 0);
       var dinTrafo = sursa[id].tip === 'trafo', lim = x.tip === 'lumina' ? (dinTrafo ? 6 : 3) : (dinTrafo ? 8 : 5);
+      detalii[id].total = total; detalii[id].lim = lim;
       info[id].push('Pe cablu se pierd ' + f(total, 1) + ' % din tensiune (voie: ' + lim + ' %).');
       if (total <= lim) return;
       // îngroșăm pe rând cablul care pierde cel mai mult, până intră în limită
@@ -527,7 +546,7 @@
 
   var Corector = {
     SECTIUNI: SECTIUNI, IN: IN, ICU: ICU, KVA: KVA, IZ: IZ, TIPURI: TIPURI, CONSUMATOR: CONSUMATOR,
-    iz: iz, alegeCablu: alegeCablu, curenti: curenti, corecteaza: corecteaza, aplica: aplica,
+    GAMMA: GAMMA, iz: iz, alegeCablu: alegeCablu, putere: putere, curenti: curenti, corecteaza: corecteaza, aplica: aplica,
     piesa: piesa, aranjeaza: aranjeaza, exemplu: exemplu
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Corector;

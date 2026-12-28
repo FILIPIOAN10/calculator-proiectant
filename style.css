@@ -397,3 +397,50 @@ details.more[open] > summary { margin-bottom: 8px; }
   .cs { display: block; }
   .cs-cutie { overflow: visible; }
 }
+
+/* ---------- raportul din schemă ---------- */
+.cs-raport { display: none; }
+.cu-raport > .intro, .cu-raport > .cs { display: none; }
+.cu-raport > .cs-raport { display: block; max-width: 900px; margin: 0 auto; }
+.cs-verdict .hero + .cs-mare { margin-top: 0; }
+.rp-bara .cs-rand { margin: 0 0 12px; }
+.rp { background: #fff; border: 1px solid var(--line); padding: 28px 32px; font-size: .92rem; }
+.rp h1 { margin: 0; font-size: 1.6rem; overflow-wrap: anywhere; }
+.rp h2 { margin: 28px 0 8px; font-size: 1.1rem; color: var(--accent); }
+.rp h3 { margin: 14px 0 4px; font-size: .95rem; }
+.rp h4 { margin: 0; font-size: .9rem; }
+.rp p { margin: 0 0 8px; }
+.rp ol { margin: 0; padding-left: 22px; }
+.rp li { margin-bottom: 5px; }
+.rp-sub { color: var(--muted); }
+.rp .rp-stare { margin: 14px 0; padding: 10px 14px; border-left: 5px solid var(--ok); background: var(--ok-soft); }
+.rp .rp-stare.bad { border-color: var(--bad); background: var(--bad-soft); }
+.rp .rp-stare.partial { border-color: var(--warn); background: var(--warn-soft); }
+.rp-desen { overflow-x: auto; }
+.rp-desen .cs-svg { max-width: 100%; height: auto !important; max-height: 900px; }
+.rp-desen .cs-svg .piesa { cursor: default; }
+.rp-tabel { overflow-x: auto; }
+.rp table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.rp th, .rp td { padding: 6px 8px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.rp thead th { font-weight: 600; color: var(--muted); border-bottom: 2px solid var(--ink); }
+.rp td { font-variant-numeric: tabular-nums; }
+.rp .rp-mic { margin-top: 6px; font-size: .82rem; color: var(--muted); }
+.rp-calcule > div { margin-bottom: 12px; break-inside: avoid; }
+.rp-calcule p { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 599px) {
+  .rp { padding: 18px 14px; }
+  .rp table.cifre { min-width: 620px; }
+}
+@media print {
+  .rp-bara { display: none !important; }
+  .cu-raport > .cs-raport { max-width: none; }
+  body:has(.cu-raport:not([hidden])) .top { display: none; }
+  .rp { border: 0; padding: 0; font-size: 10pt; }
+  .rp table, .rp table.cifre { min-width: 0; font-size: 8.5pt; }
+  .rp-tabel, .rp-desen { overflow: visible; }
+  .rp tr, .rp li { break-inside: avoid; }
+  .rp thead { display: table-header-group; }
+  .rp h2, .rp h3 { break-after: avoid; }
+  .rp-desen { break-inside: avoid; }
+  .rp-desen .cs-svg { max-height: 190mm; }
+}

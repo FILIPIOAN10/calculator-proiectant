@@ -21,11 +21,14 @@ Ce scrii se salvează singur în browserul tău.
 
 ![Corectorul de scheme: piesele greșite sunt roșii, iar explicația e în stânga](docs/corector.jpg)
 
-### Cei 3 pași
+### Cei 4 pași
 
 1. **Pune piese.** Apeși pe o piesă și ea apare în schemă, legată de piesa aleasă (cea cu chenar).
 2. **Scrie cifrele.** Apeși pe o piesă din schemă și îi completezi datele.
-3. **Corectează.** Apeși butonul mare și vezi rezultatul:
+3. **Corectează.** Apeși butonul mare și piesele se colorează.
+4. **Fă raportul.** Butonul apare după „Corectează”. Vezi mai jos ce primești.
+
+Ce înseamnă culorile:
 
 | Culoare | Ce înseamnă |
 | --- | --- |
@@ -55,6 +58,22 @@ Acum strică schema, ca să vezi cum te prinde:
 | pune la loc **20 m**, apoi la **Întrerupător 2** alege **40 A** | cablul arde înainte să sară întrerupătorul | cablul ține 27 A, dar întrerupătorul lasă 40 A |
 
 După fiecare schimbare apeși din nou **„Corectează”**.
+
+### Raportul: documentul pe care îl dai mai departe
+
+După „Corectează”, apasă **„4. Fă raportul”**. Primești o pagină cu:
+
+- schema desenată;
+- **lista de cabluri**: de unde pleacă, unde ajunge, cât e de gros și cât curent trece prin el;
+- **lista de întrerupătoare**;
+- **lista de materiale**: ce cumperi și câte bucăți sau câți metri;
+- **calculele**, scrise cu cifrele tale, ca să le poți reface pe hârtie.
+
+Scrii numele proiectului sus, apoi apeși **„Tipărește sau salvează PDF”**. Ca să iasă fișier, în fereastra care se deschide alegi „Salvare ca PDF” în loc de imprimantă. Uite un [exemplu de raport](docs/raport-exemplu.pdf).
+
+- Dacă schema are greșeli, raportul o scrie sus, cu roșu.
+- Lungimile sunt exact cele din schemă: la cumpărat mai pui ceva în plus.
+- La scheme foarte late (peste 10 circuite) desenul iese mic pe foaie; în PDF îl poți mări.
 
 ### Butoane utile
 

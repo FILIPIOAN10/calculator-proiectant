@@ -366,6 +366,7 @@
     if (rau) html = '<div class="hero bad"><div class="big">Am găsit <b>' + rau + '</b> ' + (rau === 1 ? 'greșeală' : 'greșeli') + '</div><p>Apasă o piesă roșie ca să vezi ce are, sau citește lista de sub schemă.' + (rez.complet ? '' : ' Restul verificărilor le fac după ce repari legăturile.') + '</p></div>';
     else if (ver) html = '<div class="hero partial"><div class="big">Nicio greșeală, dar ' + (ver === 1 ? 'un lucru' : ver + ' lucruri') + ' de verificat</div><p>Pe acestea nu le pot hotărî singur din schemă.</p></div>';
     else html = '<div class="hero ok"><div class="big">Nicio greșeală la ce știu să verific</div><p>Apasă orice piesă ca să vezi cât curent trece prin ea și cât ține.</p></div>';
+    if (rez.complet) html += '<button type="button" class="btn slab cs-mare" data-do="raport">4. Fă raportul</button>';
     sus.innerHTML = html;
     if (rez.probleme.length) lista.innerHTML = '<div class="cs-lista">' + rez.probleme.map(cardProblema).join('') + '</div>';
   }
@@ -443,6 +444,44 @@
     });
   }
 
+  /* ---------- raportul (raport.js) ---------- */
+  var STORE_RAPORT = 'corector-raport-v1';
+  var antet = { titlu: '', autor: '' };
+  try { var vechi = JSON.parse(localStorage.getItem(STORE_RAPORT)); if (vechi) antet = { titlu: String(vechi.titlu || ''), autor: String(vechi.autor || '') }; } catch (e) { /* fără memorie, pornește gol */ }
+  /** Schema desenată curat, fără piesa aleasă și fără butoane. */
+  function desenCurat() {
+    var tine = [ales, legAles, leaga];
+    ales = legAles = leaga = null;
+    deseneazaTabla();
+    var c = svg.cloneNode(true);
+    ales = tine[0]; legAles = tine[1]; leaga = tine[2];
+    deseneazaTabla();
+    c.setAttribute('role', 'img');
+    c.querySelectorAll('.prinde').forEach(function (n) { n.remove(); });
+    c.querySelectorAll('.piesa').forEach(function (n) { ['tabindex', 'role', 'aria-pressed', 'data-id'].forEach(function (a) { n.removeAttribute(a); }); });
+    return c.outerHTML;
+  }
+  function scrieRaport() {
+    var z = new Date(), doua = function (n) { return (n < 10 ? '0' : '') + n; };
+    el.querySelector('.rp').innerHTML = window.Raport.html(window.Raport.date(schema), {
+      titlu: antet.titlu.trim(), autor: antet.autor.trim(), data: doua(z.getDate()) + '.' + doua(z.getMonth() + 1) + '.' + z.getFullYear(), desen: desen, nuVerific: NU_VERIFIC
+    });
+  }
+  var desen = '';
+  function raport(deschis) {
+    if (deschis) { desen = desenCurat(); scrieRaport(); }
+    el.classList.toggle('cu-raport', deschis);
+    if (!deschis) deseneazaTabla();
+    window.scrollTo(0, 0);
+    el.querySelector(deschis ? '[data-do="tipareste"]' : '[data-do="corecteaza"]').focus({ preventScroll: true });
+  }
+  function tipareste() {
+    var titlu = document.title;   // browserul îl pune ca nume al fișierului PDF
+    document.title = antet.titlu.trim() || 'Raport schema electrica';
+    window.addEventListener('afterprint', function pus() { document.title = titlu; window.removeEventListener('afterprint', pus); });
+    window.print();
+  }
+
   /* ---------- pagina ---------- */
   function monteaza(panou, toast) {
     el = panou; spune = toast;
@@ -463,7 +502,11 @@
         '<p class="note">Te ajută să înveți și să prinzi greșeli. Nu înlocuiește un proiectant sau un verificator autorizat. Nu verifică:</p><ul class="cs-lim">' + NU_VERIFIC.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
         '<div class="sources"><p>Regulile: normativul I7-2011 (<a href="https://www.arya.ro/legislatie/pdf.php?slug=normativ-i7-2011" target="_blank" rel="noopener">textul</a>), cu <a href="https://migs.ro/wp-content/uploads/2023/06/Normativ-pentru-proiectarea-executia-si-exploatarea-instalatiilor-electrice-aferente-cladirilor-indicativ-I-7%E2%80%942011.pdf" target="_blank" rel="noopener">modificările din 2023</a>. Articolul e scris la fiecare greșeală.</p>' +
         '<p>Cât curent ține un cablu: IEC 60364-5-52, tabelele B.52.2–B.52.5, din <a href="https://autarquiapersonal.com/wp-content/uploads/2021/01/tablas-iec-60364-5-52.pdf" target="_blank" rel="noopener">broșura Top Cable</a>. Cablu singur, aer la 30 °C sau pământ la 20 °C.</p></div></details></div>' +
-      '</div>';
+      '</div>' +
+      '<div class="cs-raport"><div class="box rp-bara"><div class="cs-rand"><button type="button" class="btn" data-do="tipareste">Tipărește sau salvează PDF</button><button type="button" class="btn slab" data-do="inchide-raport">Înapoi la schemă</button></div>' +
+        '<div class="fields"><div class="field"><label for="rp-titlu">Numele proiectului</label><div class="wrap"><input id="rp-titlu" data-antet="titlu" type="text" maxlength="80" autocomplete="off" placeholder="Schemă electrică" value="' + esc(antet.titlu) + '"></div></div>' +
+        '<div class="field"><label for="rp-autor">Numele tău (opțional)</label><div class="wrap"><input id="rp-autor" data-antet="autor" type="text" maxlength="60" autocomplete="off" value="' + esc(antet.autor) + '"></div></div></div></div>' +
+        '<article class="rp"></article></div>';
     svg = el.querySelector('.cs-svg');
     cutie = el.querySelector('.cs-cutie');
     mutare();
@@ -485,7 +528,14 @@
         arata(ales);
       } else if (b.dataset.do) fa(b.dataset.do);
     });
-    el.addEventListener('input', function (e) { if (e.target.matches('input[data-camp]')) scrieCamp(e.target); });
+    el.addEventListener('input', function (e) {
+      if (e.target.matches('input[data-camp]')) scrieCamp(e.target);
+      else if (e.target.matches('input[data-antet]')) {
+        antet[e.target.dataset.antet] = e.target.value;
+        try { localStorage.setItem(STORE_RAPORT, JSON.stringify(antet)); } catch (err) { /* fără memorie merge oricum */ }
+        scrieRaport();
+      }
+    });
     el.addEventListener('change', function (e) { if (e.target.matches('select[data-camp]')) scrieCamp(e.target); });
     window.addEventListener('resize', function () { if (!el.hidden) deseneazaTabla(); });
     deseneaza();
@@ -507,6 +557,9 @@
       legAles = null; leaga = null;
       salveaza(); deseneaza();
     } else if (ce === 'aranjeaza') { schimba(K.aranjeaza(schema, DX, DY), true); deseneaza(); }
+    else if (ce === 'raport') raport(true);
+    else if (ce === 'inchide-raport') raport(false);
+    else if (ce === 'tipareste') tipareste();
     else if (ce === 'gol') inlocuieste({ piese: [], leg: [] }, 'Schemă nouă. „Înapoi” o aduce pe cea veche.');
     else if (ce === 'exemplu') inlocuieste(K.aranjeaza(K.exemplu(), DX, DY), 'Exemplul are 4 greșeli. „Înapoi” aduce schema ta.');
     else if (ce === 'sterge') sterge(ales);
@@ -523,6 +576,6 @@
   window.CorectorUI = {
     monteaza: monteaza,
     arata: function () { deseneazaTabla(); },   // la deschiderea paginii abia acum se știe lățimea
-    exemplu: function () { fa('exemplu'); }
+    exemplu: function () { if (el.classList.contains('cu-raport')) raport(false); fa('exemplu'); }
   };
 })();

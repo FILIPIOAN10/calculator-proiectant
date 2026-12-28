@@ -208,6 +208,7 @@ Desenezi o schemă electrică monofilară, scrii cifrele și apeși „Corecteaz
 1. **Pui piese**: rețea, transformator, întrerupător, cablu, tablou, motor, prize, lumină, panouri, baterie. Piesa nouă se leagă singură de cea aleasă; o muți trăgând de ea.
 2. **Scrii cifrele** piesei alese. Fiecare câmp e explicat pe scurt.
 3. **Apeși „Corectează”**: roșu = greșit, galben = de verificat de om, verde = bun.
+4. **Apeși „Fă raportul”**: schema, lista de cabluri, întrerupătoarele, materialele și calculele cu cifrele tale, gata de tipărit sau de salvat ca PDF ([exemplu](docs/raport-exemplu.pdf)).
 
 Pornește cu un exemplu care are patru greșeli puse intenționat. Schema se salvează în browser.
 
@@ -270,7 +271,8 @@ Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la raco
 | `calc.js` | toate formulele (funcții pure; merg și în browser, și în Node) |
 | `catalog.js` | panourile și invertoarele, cu datele și sursa din fișa tehnică; ofertele publice de preț (`OFERTE`) |
 | `corector.js` | regulile corectorului de scheme și tabelele de curenți admisibili (funcții pure) |
-| `corector-ui.js` | editorul de scheme: piese, legături, cifre, rezultatul |
+| `raport.js` | raportul din schemă: listele, materialele și calculele scrise pas cu pas (funcții pure) |
+| `corector-ui.js` | editorul de scheme: piese, legături, cifre, rezultatul, pagina raportului |
 | `app.js` | pașii, câmpurile, datele comune, validarea, cardurile cu trei stări și formulele cu cifre |
 | `style.css` | aspectul: telefon întâi, două coloane pe ecran lat, tipărire |
 | `test/calc.test.mjs` | testele cu valorile de referință |
@@ -278,6 +280,7 @@ Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la raco
 | `test/proiect.test.mjs` | exemplul de prezentare: PV + BESS, fără BESS, SoC și randament, 22 de invertoare, circuitul |
 | `test/materiale.test.mjs` | ofertele din catalog, prețul pe bucată fără TVA, alegerea ofertei, cantitățile și devizul, ofertele pentru locuință |
 | `test/corector.test.mjs` | regulile corectorului, exemplul cu patru greșeli și 400 de scheme la întâmplare |
+| `test/raport.test.mjs` | listele, adunarea materialelor, formulele tipărite refăcute din cifrele tipărite, 300 de scheme la întâmplare |
 | `test/casa.test.mjs` | calculul pentru o locuință: panouri, stringuri, invertor și preț pentru câteva consumuri |
 
 ## Notă
