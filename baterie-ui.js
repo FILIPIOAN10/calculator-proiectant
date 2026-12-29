@@ -207,7 +207,8 @@ let address, loading, frames = [], film
 function engine() {
   loading ??= new Promise((fine, bad) => {
     const script = document.createElement('script')
-    script.src = 'baterie-motor.js'
+    // cu același ?v=… ca fișierul de față, ca motorul și pagina să fie din aceeași publicare (unelte/versiune.mjs)
+    script.src = document.querySelector('script[src^="baterie-ui.js"]').getAttribute('src').replace('-ui', '-motor')
     script.onload = fine
     script.onerror = () => { loading = null; bad(new Error('baterie-motor.js')) }
     document.head.append(script)

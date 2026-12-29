@@ -39,6 +39,14 @@ node --test
 
 (Node 18 sau mai nou, fără nimic de instalat.)
 
+Dacă ai schimbat un `.js` sau un `.css`, rulează înainte de commit:
+
+```
+node unelte/versiune.mjs
+```
+
+Pune o versiune nouă pe fișierele din `index.html`, ca browserul să nu le folosească pe cele vechi după publicare. Dacă uiți, un test pică și îți spune.
+
 ## Exemplul de prezentare
 
 | Mărime | Valoare |
@@ -336,6 +344,7 @@ Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la raco
 | `baterie-motor.js` | simulatorul și inspectorul bateriei; fișier generat, nu se modifică de mână |
 | `baterie-ui.js`, `baterie.css` | pagina bateriei: proba, condusul cu mâna, examenul, raportul |
 | `unelte/aduce-bateria.mjs` | face `baterie-motor.js` din bess-lab |
+| `unelte/versiune.mjs` | pune versiunea pe fișierele din `index.html` |
 | `licente/` | licențele codului din `baterie-motor.js` care nu e al meu |
 | `app.js` | meniul, pașii, câmpurile, datele comune, validarea, cardurile cu trei stări și formulele cu cifre |
 | `style.css` | aspectul: telefon întâi, două coloane pe ecran lat, tipărire |
@@ -346,6 +355,7 @@ Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la raco
 | `test/corector.test.mjs` | regulile corectorului, exemplul cu patru greșeli și 400 de scheme la întâmplare |
 | `test/raport.test.mjs` | listele, adunarea materialelor, formulele tipărite refăcute din cifrele tipărite, 300 de scheme la întâmplare |
 | `test/tablou.test.mjs` | regulile tabloului, exemplul cu șase greșeli, fiecare fir scos pe rând, 400 de tablouri la întâmplare |
+| `test/versiune.test.mjs` | `index.html` cere fișierele cu versiunea lor de acum |
 | `test/parc.test.mjs` | schema făcută din calcule: fără greșeli, cu aparatele din pasul 3, și ce nu poate desena |
 | `test/baterie.test.mjs` | examenul bateriei (12 din 12, fără alarme false), proba, raportul, butonul STOP |
 | `test/casa.test.mjs` | calculul pentru o locuință: panouri, stringuri, invertor și preț pentru câteva consumuri |
