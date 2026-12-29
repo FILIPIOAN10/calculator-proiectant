@@ -723,6 +723,9 @@
                 K.panouInputs(pan), K.invertorInputs(inv)));
               go('string', 'Am pus în Configurație PV: ' + panScurt + ', ' + inv.nume + ', ' + a.n + ' panouri pe string.');
             }
+          }, {
+            label: 'Fă tabloul casei cu acest invertor',
+            run: function () { go('tablou'); window.TablouUI.cuPanouri(K.invertorInputs(inv).pac / 1000); }
           }]
         };
       }
@@ -870,9 +873,10 @@
     UNELTE.forEach(buildUnealta);
   }
 
-  /* Pe lângă pași sunt două unelte cu pagina lor: corectorul de scheme (corector-ui.js) și bateria simulată (baterie-ui.js). */
+  /* Pe lângă pași sunt trei unelte cu pagina lor: corectorul de scheme (corector-ui.js), tabloul casei (tablou-ui.js) și bateria simulată (baterie-ui.js). */
   var UNELTE = [
     { id: 'schema', nume: 'Desenează schema', ui: window.CorectorUI },
+    { id: 'tablou', nume: 'Fă tabloul casei', ui: window.TablouUI },
     { id: 'baterie', nume: 'Probează bateria', ui: window.BaterieUI }
   ];
   function buildUnealta(u) {
@@ -1085,6 +1089,7 @@
       else b.removeAttribute('aria-current');
     });
     if (tabId === 'schema') window.CorectorUI.arata();
+    if (tabId === 'tablou') window.TablouUI.arata();
     if (tabId === 'baterie') window.BaterieUI.arata(despreBaterie());
     else window.BaterieUI.ascunde();
     window.scrollTo(0, 0);
@@ -1104,6 +1109,7 @@
 
   document.getElementById('reset').addEventListener('click', function () {
     if (location.hash === '#schema') { window.CorectorUI.exemplu(); return; }   // aici „exemplul” e schema cu greșeli
+    if (location.hash === '#tablou') { window.TablouUI.exemplu(); return; }
     if (location.hash === '#baterie') { window.BaterieUI.deLaCapat(); window.BaterieUI.arata(despreBaterie()); return; }
     state = {};
     erori = {};

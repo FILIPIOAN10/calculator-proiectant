@@ -1,6 +1,6 @@
 # Cum folosești aplicația
 
-**Ce face, pe scurt:** calculezi un parc solar cu baterie, îi desenezi schema electrică și îi probezi bateria. Totul într-o singură pagină.
+**Ce face, pe scurt:** calculezi un parc solar cu baterie, desenezi scheme electrice, faci tabloul unei case și probezi o baterie. Aplicația îți spune ce ai greșit. Totul într-o singură pagină.
 
 ## Cum o deschizi
 
@@ -14,6 +14,7 @@ Ce scrii se salvează singur în browserul tău.
 | calculez un parc solar | **Calculează**, pașii 1 – 6 |
 | aflu câte panouri îmi trebuie pe casă | **Calculează** → **Pentru o casă** |
 | văd dacă schema mea electrică e bună | **Desenează schema** |
+| fac tabloul electric al casei | **Fă tabloul casei** |
 | văd cum se verifică o baterie înainte de predare | **Probează bateria** |
 
 ### Drumul întreg, în 3 minute
@@ -114,7 +115,60 @@ Pornirea motoarelor, care întrerupător sare primul, cablurile puse unul lâng�
 
 ---
 
-## 2. Parcul solar: pașii 1 – 6
+## 2. Fă tabloul casei
+
+![Tabloul casei: siguranțele greșite sunt roșii, iar explicația e în stânga](docs/tablou.jpg)
+
+Pui siguranțele, tragi firele, iar aplicația te corectează. Merge pentru casă sau apartament, **monofazat** (o fază) și **trifazat** (trei faze).
+
+### Încearcă întâi exemplul (2 minute)
+
+1. Apasă **„Exemplu cu greșeli”**, apoi **„Corectează”**. Are 6 greșeli: 4 la siguranțe, 2 la fire.
+2. Apasă pe ce e roșu și citește ce are.
+3. Apasă **„Pune soluția”** la fiecare.
+
+### Fă tabloul tău
+
+1. Alege **Monofazat** sau **Trifazat**. Scrie pe contor sau pe factură.
+2. Apasă **„Tablou gol”**, apoi ce ai în casă: Lumină, Prize, Cuptor… Fiecare vine cu siguranța și cu firele lui.
+3. Apasă o siguranță din desen și schimbă-i numele, puterea, câți metri de cablu are, amperii.
+4. Apasă **„Corectează”**.
+
+Te grăbești? **„Alege tu tot ce trebuie”** pune siguranțele, cablurile, diferențialele și firele potrivite.
+
+### Tragi firele cu mâna ta
+
+1. Apasă **„Leg eu firele de la zero”**. Rămân doar aparatele.
+2. Apasă un șurub, apoi șurubul unde duci firul. Poți și să tragi cu mouse-ul.
+3. Pornește de la **cablul de la contor**: general, repartitor, diferențial, siguranțe, cablurile spre casă. Firele galben-verzi merg la bara de pământ.
+4. Apasă **„Corectează”**.
+
+Un fir greșit: apeși pe el, apoi **„Scoate firul”**.
+
+| Culoarea | Firul |
+| --- | --- |
+| maro (la trifazat și negru, gri) | faza: aduce curentul |
+| albastru | nulul: întoarce curentul |
+| galben-verde | pământul: te apără |
+
+### Ce prinde
+
+| Greșeala | De ce contează |
+| --- | --- |
+| siguranță mai mare decât ține firul | firul arde înainte să sară siguranța |
+| priză fără diferențial | nu te apără nimic de electrocutare |
+| nulul luat de la alt diferențial | sare imediat ce pornești ceva |
+| faza și nulul încurcate, scurtcircuit, fir de pământ lipsă | pericol |
+| prea multe pe un circuit sau pe o singură fază | sare des |
+| general prea mic, cutie prea mică, cablu prea lung | nu merge cum trebuie |
+
+La final, **„Fă foaia de tipărit”** îți dă desenul, lista de lipit pe ușa tabloului, ce cumperi și calculele.
+
+**Atenție:** e pentru învățat. Tabloul adevărat îl leagă un electrician autorizat ANRE, cu curentul oprit.
+
+---
+
+## 3. Parcul solar: pașii 1 – 6
 
 Începe cu pasul 1: ceilalți folosesc datele de acolo. Aplicația pornește cu un exemplu completat, deci poți doar să schimbi cifrele și să te uiți ce se întâmplă.
 
@@ -141,7 +195,7 @@ Pornirea motoarelor, care întrerupător sare primul, cablurile puse unul lâng�
 
 ---
 
-## 3. Panouri pe casă
+## 4. Panouri pe casă
 
 Apasă **„Calculează”**, apoi **„Pentru o casă”**. Scrii:
 
@@ -153,7 +207,7 @@ Afli câte panouri îți trebuie, ce invertor, cum le legi și cam cât costă. 
 
 ---
 
-## 4. Probează bateria
+## 5. Probează bateria
 
 ![Proba bateriei: inspectorul a găsit defectul ascuns](docs/baterie.jpg)
 

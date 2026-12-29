@@ -1,11 +1,12 @@
 # Calculator proiectant electric
 
-O singură aplicație, într-o singură pagină, pentru un **parc fotovoltaic cu baterii (PV + BESS)**. Are trei unelte, legate între ele:
+O singură aplicație, într-o singură pagină, pentru un **parc fotovoltaic cu baterii (PV + BESS)**. Are patru unelte:
 
 | Unealta | Ce face |
 | --- | --- |
 | **Calculează** | predimensionarea parcului și a infrastructurii electrice **JT/MT**, în 6 pași; plus calculul pentru o casă |
 | **Desenează schema** | schema monofilară, verificată după reguli, și raportul cu cabluri și materiale |
+| **Fă tabloul casei** | tabloul electric, monofazat sau trifazat, desenat din față, cu fire; aplicația îl corectează |
 | **Probează bateria** | o baterie simulată de 100 kW, cu defecte ascunse, și un inspector automat care le caută |
 
 Datele se scriu o singură dată. De la pasul 6, „Desenează schema parcului” face schema din calcule, iar „Probează o baterie” trece la probă.
@@ -30,7 +31,7 @@ O valoare greșită (gol, text, în afara limitelor) primește un mesaj lângă 
 
 ## Testele
 
-Formulele sunt în `calc.js` (funcții pure). Testele verifică valorile de referință de mai jos, corectorul de scheme și bateria simulată (cam 15 secunde):
+Formulele sunt în `calc.js` (funcții pure). Testele verifică valorile de referință de mai jos, corectorul de scheme, tabloul casei și bateria simulată (cam 15 secunde):
 
 ```
 node --test
@@ -247,6 +248,27 @@ Cum calculează:
 
 Butonul „Desenează schema parcului” (pasul 6) sau „Parcul din calcule” (pe pagina schemei). Desenează **un post de panouri și un post de baterie**; celelalte posturi sunt la fel. Întrerupătorul general e cel din pasul 3, iar cablurile și restul aparatelor sunt alese cu regulile de mai sus. Un transformator prea mic nu se schimbă pe ascuns: rămâne în schemă, cu roșu. Bateria are transformatoarele ei, pe lângă cele din pasul 1.
 
+## Fă tabloul casei
+
+Tabloul electric al unei case sau al unui apartament, monofazat sau trifazat, desenat din față: aparatele pe șină, șuruburile și firele dintre ele. Alegi circuitele, siguranțele și cablurile, tragi firele de la un șurub la altul și apeși „Corectează”. „Pune soluția” repară fiecare greșeală, iar „Alege tu tot ce trebuie” face tot tabloul.
+
+Pornește cu un exemplu care are șase greșeli puse intenționat. Desenele sunt făcute aici, în SVG; ideea de a arăta aparatele ca în realitate vine de la [QElectroTech](https://qelectrotech.org/).
+
+| Ce verifică | Regula | Sursa |
+| --- | --- | --- |
+| Siguranță – cablu | Ib ≤ In ≤ Iz, pentru cablu în tub, în perete (B2) | I7, art. 4.3.2.1.3; IEC 60364-5-52, B.52.2 și B.52.4 |
+| Diferențialul | 30 mA la prize și la aparate până la 32 A; la lumină, în casele unifamiliale | I7, art. 4.1.5.2.1, modificat în 2023 |
+| Diferențialul, cât ține | cât pot lăsa generalul sau siguranțele de după el | regulă de calcul |
+| Circuitele | 2 kW pe un circuit de prize; lumina, cel mult 3 kW recomandat | I7, art. 5.4.7, 5.4.5 |
+| Firele cele mai subțiri | 1,5 mmp lumină, 2,5 mmp prize, 4 mmp de la contor | I7, anexa 5.32 |
+| Căderea de tensiune | 3 % lumină, 5 % restul, de la contor | I7, art. 5.2.5.1 |
+| Generalul și contorul | curentul cerut ≤ generalul; faza cea mai încărcată la trifazat | I7, art. 4.3.2.1.3, 3.1.5.8 |
+| Descărcătorul | când curentul vine pe stâlpi | I7, art. 4.4.2.3 |
+| Firele din tablou | fiecare șurub primește firul lui: scurtcircuit, fază și nul inversate, ocolirea generalului, a siguranței sau a diferențialului, nul de la alt diferențial, pământ lipsă, altă fază | legăturile din desen; I7, art. 4.1.4.1.11 pentru nul și pământ separate |
+| Cutia, numărul de circuite pe diferențial, câte fire într-un șurub | – | obicei de meserie; aplicația o spune |
+
+**Ce nu verifică:** timpul de deconectare la capătul cablurilor lungi, scurtcircuitul de la contor (presupune cel mult 6 kA), cablurile grupate, pornirea motoarelor, priza de pământ. Tabloul se execută de un electrician autorizat ANRE.
+
 ## Probează bateria
 
 O baterie simulată de 100 kW / 200 kWh, cât un dulap, cu contor, invertor, contactoare și buton de oprire. Ascunzi un defect, iar inspectorul dă comenzi, măsoară și spune ce e stricat, fără să știe ce ai ales. Poți și să conduci tu bateria sau să pornești examenul.
@@ -307,6 +329,9 @@ Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la raco
 | `corector.js` | regulile corectorului de scheme și tabelele de curenți admisibili (funcții pure) |
 | `raport.js` | raportul din schemă: listele, materialele și calculele scrise pas cu pas (funcții pure) |
 | `corector-ui.js` | editorul de scheme: piese, legături, cifre, rezultatul, pagina raportului |
+| `tablou.js` | regulile tabloului de casă: siguranțe, diferențiale, fire, materiale (funcții pure) |
+| `tablou-desen.js` | desenul tabloului și drumul fiecărui fir (funcție pură) |
+| `tablou-ui.js`, `tablou.css` | pagina tabloului: aparate, fire, setări, foaia de tipărit |
 | `parc.js` | schema parcului, făcută din datele de la pași (funcții pure) |
 | `baterie-motor.js` | simulatorul și inspectorul bateriei; fișier generat, nu se modifică de mână |
 | `baterie-ui.js`, `baterie.css` | pagina bateriei: proba, condusul cu mâna, examenul, raportul |
@@ -320,6 +345,7 @@ Limite: nu știe suprafața acoperișului, umbrele sau puterea aprobată la raco
 | `test/materiale.test.mjs` | ofertele din catalog, prețul pe bucată fără TVA, alegerea ofertei, cantitățile și devizul, ofertele pentru locuință |
 | `test/corector.test.mjs` | regulile corectorului, exemplul cu patru greșeli și 400 de scheme la întâmplare |
 | `test/raport.test.mjs` | listele, adunarea materialelor, formulele tipărite refăcute din cifrele tipărite, 300 de scheme la întâmplare |
+| `test/tablou.test.mjs` | regulile tabloului, exemplul cu șase greșeli, fiecare fir scos pe rând, 400 de tablouri la întâmplare |
 | `test/parc.test.mjs` | schema făcută din calcule: fără greșeli, cu aparatele din pasul 3, și ce nu poate desena |
 | `test/baterie.test.mjs` | examenul bateriei (12 din 12, fără alarme false), proba, raportul, butonul STOP |
 | `test/casa.test.mjs` | calculul pentru o locuință: panouri, stringuri, invertor și preț pentru câteva consumuri |
